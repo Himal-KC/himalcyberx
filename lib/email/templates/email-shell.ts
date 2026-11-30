@@ -83,7 +83,7 @@ export function buildEmailBrandHeader(options?: { compact?: boolean }): string {
     ? `<img src="${escapeHtml(HIMALCYBERX_EMAIL_LOGO_URL)}" alt="HimalCyberX" width="${logoSize}" height="${logoSize}" style="display:block;width:${logoSize}px;height:${logoSize}px;border:0;outline:none;text-decoration:none;" />`
     : `<table role="presentation" cellspacing="0" cellpadding="0" border="0">
         <tr>
-          <td width="${logoSize}" height="${logoSize}" align="center" valign="middle" style="width:${logoSize}px;height:${logoSize}px;border:1px solid rgba(0,217,255,0.35);border-radius:8px;background-color:${colors.signatureBg};font-size:13px;font-weight:700;color:${colors.accent};font-family:${EMAIL_BRAND.fonts.mono};">
+          <td width="${logoSize}" height="${logoSize}" align="center" valign="middle" style="width:${logoSize}px;height:${logoSize}px;border:1px solid rgba(157,140,255,0.35);border-radius:8px;background-color:${colors.signatureBg};font-size:13px;font-weight:700;color:${colors.accent};font-family:${EMAIL_BRAND.fonts.mono};">
             HCX
           </td>
         </tr>
@@ -132,7 +132,7 @@ export function buildFeaturedImageBanner({
 
   return `<tr>
     <td style="padding:0 ${layout.contentPadding.split(" ")[1]} 0;">
-      <img src="${escapeHtml(imageUrl.trim())}" alt="${escapeHtml(altText)}" width="536" style="display:block;width:100%;max-width:536px;height:auto;border:1px solid rgba(148,163,184,0.18);border-radius:8px;outline:none;text-decoration:none;" />
+      <img src="${escapeHtml(imageUrl.trim())}" alt="${escapeHtml(altText)}" width="536" style="display:block;width:100%;max-width:536px;height:auto;border:1px solid rgba(169,163,199,0.18);border-radius:8px;outline:none;text-decoration:none;" />
     </td>
   </tr>`;
 }
@@ -175,7 +175,7 @@ export function buildEmailSignature(
 
   return `<tr>
     <td style="padding:${padding};border-top:1px solid ${colors.divider};">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:${colors.signatureBg};border:1px solid rgba(0,217,255,0.12);border-radius:8px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:${colors.signatureBg};border:1px solid rgba(157,140,255,0.12);border-radius:8px;">
         <tr>
           <td style="padding:16px 18px;">
             <p style="margin:0;font-size:14px;font-weight:700;color:${colors.text};">

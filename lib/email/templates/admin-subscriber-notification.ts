@@ -38,15 +38,15 @@ export function buildAdminSubscriberNotificationEmail(
       ${buildEmailHeading("New subscriber", 2)}
       ${buildEmailParagraph("A new HimalCyberX subscriber was added from the website.")}
       <p style="margin:0 0 10px;font-size:16px;line-height:1.7;color:#f4f7fb;">
-        <strong style="color:#94a3b8;font-weight:600;">Email:</strong>
+        <strong style="color:#A9A3C7;font-weight:600;">Email:</strong>
         ${escapeHtml(input.subscriberEmail)}
       </p>
       <p style="margin:0 0 10px;font-size:16px;line-height:1.7;color:#f4f7fb;">
-        <strong style="color:#94a3b8;font-weight:600;">Source:</strong>
+        <strong style="color:#A9A3C7;font-weight:600;">Source:</strong>
         ${escapeHtml(sourceLabel)}
       </p>
       <p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#f4f7fb;">
-        <strong style="color:#94a3b8;font-weight:600;">Subscribed:</strong>
+        <strong style="color:#A9A3C7;font-weight:600;">Subscribed:</strong>
         ${escapeHtml(subscribed)}
       </p>
     `),

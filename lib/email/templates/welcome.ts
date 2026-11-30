@@ -40,7 +40,7 @@ export function buildWelcomeEmail(
       <div style="margin-top:28px;">
         ${buildEmailCtaButton({ label: "Explore HimalCyberX →", href: siteUrl })}
       </div>
-      <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#64748b;">
+      <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#6E6890;">
         Security reminder: HimalCyberX will never ask for your password or sensitive account credentials by email.
       </p>
     `),

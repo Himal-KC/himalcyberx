@@ -8,7 +8,7 @@ import { focusRing, iconButtonClass } from "@/lib/page-data";
 const INITIAL_STATE: AuthActionState = {};
 
 const adminInputClass =
-  "w-full rounded-lg border border-[#26354B] bg-[#070B14] py-3 text-sm text-[#F4F7FB] placeholder:text-[#64748B] transition-colors focus:border-[#00D9FF] focus:outline-none focus:ring-2 focus:ring-[#00D9FF]/20 disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full rounded-lg border border-[#2A2550] bg-[#0B0A16] py-3 text-sm text-[#F4F7FB] placeholder:text-[#6E6890] transition-colors focus:border-[#9D8CFF] focus:outline-none focus:ring-2 focus:ring-[#9D8CFF]/20 disabled:cursor-not-allowed disabled:opacity-60";
 
 const adminLabelClass = "block text-sm font-medium text-[#F4F7FB]";
 
@@ -27,7 +27,7 @@ export function AdminLoginForm({
     <form
       action={formAction}
       noValidate
-      className="rounded-xl border border-[rgba(0,217,255,0.14)] bg-[#111A2C] p-6 shadow-[0_8px_32px_rgba(0,0,0,0.35)] sm:p-8"
+      className="rounded-xl border border-[rgba(157,140,255,0.14)] bg-[#17142C] p-6 shadow-[0_8px_32px_rgba(0,0,0,0.35)] sm:p-8"
       aria-label="Admin sign in"
     >
       {state.error && (
@@ -76,7 +76,7 @@ export function AdminLoginForm({
               type="button"
               onClick={() => setShowPassword((current) => !current)}
               disabled={isPending}
-              className={`${iconButtonClass} absolute right-1 top-1/2 -translate-y-1/2 text-[#94A3B8] transition-colors hover:text-[#00D9FF] disabled:cursor-not-allowed disabled:opacity-60`}
+              className={`${iconButtonClass} absolute right-1 top-1/2 -translate-y-1/2 text-[#A9A3C7] transition-colors hover:text-[#9D8CFF] disabled:cursor-not-allowed disabled:opacity-60`}
               aria-label={showPassword ? "Hide password" : "Show password"}
               aria-pressed={showPassword}
               aria-controls="admin-password"
@@ -92,16 +92,16 @@ export function AdminLoginForm({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-[#94A3B8]">
+        <label className="flex cursor-pointer items-center gap-2 text-sm text-[#A9A3C7]">
           <input
             type="checkbox"
-            className="h-4 w-4 rounded border-[#26354B] bg-[#070B14] text-[#00D9FF] focus:ring-[#00D9FF]/30 focus:ring-offset-[#111A2C]"
+            className="h-4 w-4 rounded border-[#2A2550] bg-[#0B0A16] text-[#9D8CFF] focus:ring-[#9D8CFF]/30 focus:ring-offset-[#17142C]"
           />
           Remember me
         </label>
         <button
           type="button"
-          className={`text-sm text-[#00D9FF] transition-opacity hover:opacity-80 ${focusRing}`}
+          className={`text-sm text-[#9D8CFF] transition-opacity hover:opacity-80 ${focusRing}`}
           onClick={(event) => event.preventDefault()}
           aria-disabled="true"
           title="Password recovery coming soon"
@@ -113,12 +113,12 @@ export function AdminLoginForm({
       <button
         type="submit"
         disabled={isPending}
-        className={`mt-6 w-full rounded-lg bg-[#00D9FF] px-4 py-3 text-sm font-semibold text-[#070B14] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`}
+        className={`mt-6 w-full rounded-lg bg-[#9D8CFF] px-4 py-3 text-sm font-semibold text-[#0B0A16] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`}
       >
         {isPending ? "Signing in…" : "Sign In"}
       </button>
 
-      <p className="mt-6 text-center text-xs leading-relaxed text-[#94A3B8]">
+      <p className="mt-6 text-center text-xs leading-relaxed text-[#A9A3C7]">
         Authorized personnel only. Unauthorized access attempts may be monitored
         and reported.
       </p>

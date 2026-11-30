@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LearnerSignOutButton } from "@/components/auth/LearnerSignOutButton";
 import { UserIcon } from "@/components/icons";
 import {
@@ -115,7 +115,7 @@ export function HeaderAuthNav({ variant, onNavigate }: HeaderAuthNavProps) {
 
     return (
       <div
-        className="hidden h-9 w-28 animate-pulse rounded-md bg-hcx-card/80 sm:block"
+        className="h-9 w-9 animate-pulse rounded-full bg-hcx-card/80"
         aria-hidden="true"
       />
     );
@@ -154,24 +154,84 @@ export function HeaderAuthNav({ variant, onNavigate }: HeaderAuthNavProps) {
     );
   }
 
+  return <AccountMenu label={state.label} />;
+}
+
+function AccountMenu({ label }: { label: string }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const initial = label.trim().charAt(0).toUpperCase() || "A";
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  const itemClass = `flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-hcx-text/90 transition-colors hover:bg-hcx-bg-secondary hover:text-hcx-cyan ${focusRing}`;
+
   return (
-    <div className="flex items-center gap-1">
-      <Link
-        href={LEARNER_DASHBOARD_PATH}
-        className={`hidden rounded-md px-2 py-1.5 text-sm font-semibold text-hcx-text/85 transition-colors hover:text-hcx-cyan sm:inline ${focusRing}`}
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className={`flex h-9 w-9 items-center justify-center rounded-full border border-hcx-cyan/40 bg-hcx-cyan/10 text-sm font-bold text-hcx-cyan transition-colors hover:bg-hcx-cyan/20 ${focusRing}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Account menu for ${label}`}
+        title={label}
       >
-        Dashboard
-      </Link>
-      <Link
-        href={LEARNER_PROFILE_PATH}
-        className={`inline-flex max-w-[8rem] items-center gap-1.5 truncate rounded-md px-2.5 py-1.5 text-sm font-semibold text-hcx-text/90 transition-colors hover:text-hcx-cyan ${focusRing}`}
-        title={state.label}
-      >
-        <UserIcon className="h-4 w-4 shrink-0" />
-        <span className="hidden truncate sm:inline">Profile</span>
-        <span className="sm:hidden">Profile</span>
-      </Link>
-      <LearnerSignOutButton className="hidden rounded-md px-2 py-1.5 text-sm font-semibold text-hcx-text-secondary transition-colors hover:text-hcx-cyan sm:inline" />
+        {initial}
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-hcx-border bg-hcx-card p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
+        >
+          <p className="truncate px-3 pb-2 pt-1.5 text-xs text-hcx-text-secondary">
+            Signed in as <span className="font-semibold text-hcx-text">{label}</span>
+          </p>
+          <div className="my-1 h-px bg-hcx-border" />
+          <Link
+            href={LEARNER_DASHBOARD_PATH}
+            role="menuitem"
+            className={itemClass}
+            onClick={() => setOpen(false)}
+          >
+            Dashboard
+          </Link>
+          <Link
+            href={LEARNER_PROFILE_PATH}
+            role="menuitem"
+            className={itemClass}
+            onClick={() => setOpen(false)}
+          >
+            <UserIcon className="h-4 w-4 shrink-0" />
+            Profile
+          </Link>
+          <div className="my-1 h-px bg-hcx-border" />
+          <LearnerSignOutButton className={itemClass} />
+        </div>
+      )}
     </div>
   );
 }

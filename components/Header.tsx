@@ -59,14 +59,14 @@ export function Header() {
             <span className="text-[15px] font-bold tracking-tight sm:text-base">
               <span className="text-hcx-text">Himal</span>
               <span className="text-hcx-cyan">Cyber</span>
-              <span className="text-hcx-cyan font-extrabold tracking-wide drop-shadow-[0_0_8px_rgba(0,217,255,0.35)]">
+              <span className="text-hcx-cyan font-extrabold tracking-wide drop-shadow-[0_0_8px_rgba(157,140,255,0.35)]">
                 X
               </span>
             </span>
           </Link>
 
           <nav
-            className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-1"
+            className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 xl:flex 2xl:gap-1"
             aria-label="Main navigation"
           >
             {navLinks.map((link) => (
@@ -96,14 +96,14 @@ export function Header() {
             <HeaderAuthNav variant="desktop" />
 
             <SubscribeButton
-              className={`hidden rounded-md bg-hcx-cyan px-3.5 py-1.5 text-sm font-semibold text-hcx-bg transition-all hover:bg-hcx-cyan/90 hover:shadow-[0_0_16px_rgba(0,217,255,0.2)] sm:inline-flex ${focusRing}`}
+              className={`hidden rounded-md bg-hcx-cyan px-3.5 py-1.5 text-sm font-semibold text-hcx-bg transition-all hover:bg-hcx-cyan/90 hover:shadow-[0_0_16px_rgba(157,140,255,0.2)] sm:inline-flex ${focusRing}`}
             >
               Subscribe
             </SubscribeButton>
 
             <button
               type="button"
-              className={`${iconButtonClass} text-hcx-text-secondary transition-colors hover:bg-hcx-card/80 hover:text-hcx-cyan lg:hidden`}
+              className={`${iconButtonClass} text-hcx-text-secondary transition-colors hover:bg-hcx-card/80 hover:text-hcx-cyan xl:hidden`}
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileOpen}
               aria-controls="mobile-navigation"
@@ -117,7 +117,7 @@ export function Header() {
         {mobileOpen && (
           <nav
             id="mobile-navigation"
-            className="border-t border-hcx-border/80 bg-hcx-bg-secondary/95 px-4 py-3 backdrop-blur-lg lg:hidden"
+            className="border-t border-hcx-border/80 bg-hcx-bg-secondary/95 px-4 py-3 backdrop-blur-lg xl:hidden"
             aria-label="Mobile navigation"
           >
             <ul className="flex flex-col gap-0.5">

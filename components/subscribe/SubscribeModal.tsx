@@ -125,7 +125,7 @@ export function SubscribeModal({ open, onClose }: SubscribeModalProps) {
               <button
                 type="submit"
                 disabled={isPending}
-                className={`mt-4 w-full rounded-lg bg-hcx-cyan px-4 py-3 text-sm font-semibold text-hcx-bg transition-all hover:bg-hcx-cyan/90 hover:shadow-[0_0_24px_rgba(0,217,255,0.25)] disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`}
+                className={`mt-4 w-full rounded-lg bg-hcx-cyan px-4 py-3 text-sm font-semibold text-hcx-bg transition-all hover:bg-hcx-cyan/90 hover:shadow-[0_0_24px_rgba(157,140,255,0.25)] disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`}
               >
                 {isPending ? "Subscribing..." : "Subscribe"}
               </button>

@@ -87,7 +87,7 @@ export function buildContentNotificationEmail(
       ${buildEmailHeading(input.title, 2)}
       ${
         publishedLabel
-          ? `<p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#94a3b8;">Published ${escapeHtml(publishedLabel)}</p>`
+          ? `<p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#A9A3C7;">Published ${escapeHtml(publishedLabel)}</p>`
           : ""
       }
       ${buildEmailParagraph(input.description, { muted: true })}

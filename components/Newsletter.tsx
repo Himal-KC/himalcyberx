@@ -29,7 +29,7 @@ export function Newsletter() {
             aria-hidden="true"
             style={{
               background:
-                "radial-gradient(ellipse 60% 80% at 80% 50%, rgba(0,217,255,0.06), transparent)",
+                "radial-gradient(ellipse 60% 80% at 80% 50%, rgba(157,140,255,0.06), transparent)",
             }}
           />
 
@@ -89,7 +89,7 @@ export function Newsletter() {
                     <button
                       type="submit"
                       disabled={isPending}
-                      className={`shrink-0 rounded-lg bg-hcx-cyan px-6 py-3 text-sm font-semibold text-hcx-bg transition-all hover:bg-hcx-cyan/90 hover:shadow-[0_0_24px_rgba(0,217,255,0.25)] disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`}
+                      className={`shrink-0 rounded-lg bg-hcx-cyan px-6 py-3 text-sm font-semibold text-hcx-bg transition-all hover:bg-hcx-cyan/90 hover:shadow-[0_0_24px_rgba(157,140,255,0.25)] disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`}
                     >
                       {isPending ? "Subscribing..." : "Subscribe"}
                     </button>
