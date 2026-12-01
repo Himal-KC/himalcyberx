@@ -20,9 +20,9 @@ const accentRing = {
 } as const;
 
 /** Summit positions (percent of the topography image) for each coverage area. */
-const summitPositions: Record<string, { left: string; top: string }> = {
+const summitPositions: Record<string, { left: string; top: string; side?: boolean }> = {
   Ransomware: { left: "21%", top: "38.5%" },
-  "Threat Actors": { left: "52%", top: "15.5%" },
+  "Threat Actors": { left: "52%", top: "15.5%", side: true },
   Phishing: { left: "77%", top: "41%" },
   Malware: { left: "37.5%", top: "61.5%" },
 };
@@ -68,23 +68,47 @@ function HeroVisual() {
           {intelligenceCoverage.map((item) => {
             const pos = summitPositions[item.label];
             if (!pos) return null;
+            const dot = (
+              <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+                <span
+                  className={`animate-pulse-dot absolute h-4 w-4 rounded-full border ${accentRing[item.accent]}`}
+                />
+                <span className={`h-2 w-2 rounded-full ${accentDot[item.accent]}`} />
+              </span>
+            );
+            const label = (
+              <span className="whitespace-nowrap rounded-md border border-hcx-border bg-hcx-bg/85 px-2 py-0.5 font-tech text-[9px] uppercase tracking-[0.12em] text-hcx-text backdrop-blur-sm sm:text-[10px]">
+                {item.label}
+              </span>
+            );
+
+            if (pos.side) {
+              // Label sits to the right of the summit so it never collides with the panel title.
+              return (
+                <div
+                  key={item.label}
+                  className="absolute -translate-x-[5px] -translate-y-1/2"
+                  style={{ left: pos.left, top: pos.top }}
+                >
+                  <div className="flex items-center">
+                    {dot}
+                    <span className="h-px w-4 bg-hcx-text-secondary/40" />
+                    {label}
+                  </div>
+                </div>
+              );
+            }
+
             return (
               <div
                 key={item.label}
                 className="absolute -translate-x-1/2 -translate-y-full"
-                style={pos}
+                style={{ left: pos.left, top: pos.top }}
               >
                 <div className="flex flex-col items-center">
-                  <span className="whitespace-nowrap rounded-md border border-hcx-border bg-hcx-bg/85 px-2 py-0.5 font-tech text-[9px] uppercase tracking-[0.12em] text-hcx-text backdrop-blur-sm sm:text-[10px]">
-                    {item.label}
-                  </span>
+                  {label}
                   <span className="h-3 w-px bg-hcx-text-secondary/40" />
-                  <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-                    <span
-                      className={`animate-pulse-dot absolute h-4 w-4 rounded-full border ${accentRing[item.accent]}`}
-                    />
-                    <span className={`h-2 w-2 rounded-full ${accentDot[item.accent]}`} />
-                  </span>
+                  {dot}
                 </div>
               </div>
             );
