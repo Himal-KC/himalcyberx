@@ -19,11 +19,12 @@ export default async function AdminOverviewPage() {
   return (
     <div className="space-y-6">
       <header className="mb-2">
-        <p className="font-tech text-xs font-semibold uppercase tracking-[0.15em] text-hcx-cyan">
+        <p className="hcx-eyebrow">
           Overview
         </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-hcx-text">
-          HCX ADMIN DASHBOARD
+        <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-hcx-text">
+          Welcome back to{" "}
+          <span className="font-display italic text-hcx-cyan">mission control.</span>
         </h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-hcx-text-secondary">
           Manage HimalCyberX content, learning resources and community activity.

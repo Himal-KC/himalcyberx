@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MountainRidge } from "@/components/MountainRidge";
 import { ArrowRightIcon } from "@/components/icons";
 import { intelligenceCoverage } from "@/lib/sample-data";
 import { focusRing } from "@/lib/page-data";
@@ -14,7 +15,7 @@ function HeroVisual() {
   return (
     <div className="relative w-full max-w-lg mx-auto lg:max-w-none">
       <div
-        className="relative overflow-hidden rounded-2xl border border-hcx-border bg-hcx-card/60 shadow-[0_0_48px_rgba(157,140,255,0.05)]"
+        className="hcx-panel relative overflow-hidden rounded-2xl"
         aria-hidden="true"
       >
         <div className="relative aspect-[4/3] sm:aspect-[5/4]">
@@ -187,62 +188,82 @@ function HeroVisual() {
 export function Hero() {
   return (
     <section className="relative overflow-hidden border-b border-hcx-border">
+      <div className="hcx-dot-grid pointer-events-none absolute inset-0" aria-hidden="true" />
       <div
         className="pointer-events-none absolute inset-0"
         aria-hidden="true"
         style={{
           background:
-            "radial-gradient(ellipse 70% 45% at 30% 0%, rgba(157,140,255,0.07), transparent)",
+            "radial-gradient(ellipse 60% 50% at 25% 10%, rgba(157,140,255,0.12), transparent 70%)",
         }}
       />
 
-      <div className="relative mx-auto grid max-w-7xl gap-8 px-4 pt-10 pb-6 sm:px-6 sm:pt-12 sm:pb-8 lg:grid-cols-2 lg:items-center lg:gap-10 lg:px-8 lg:pt-14 lg:pb-10">
+      <div className="relative mx-auto grid max-w-7xl gap-10 px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-14 lg:px-8 lg:pt-20 lg:pb-24">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-hcx-text-secondary sm:text-xs">
-            Cybersecurity • Intelligence • Research
+          <p className="inline-flex items-center gap-2 rounded-full border border-hcx-cyan/25 bg-hcx-cyan/[0.07] px-3 py-1 font-tech text-[11px] font-medium uppercase tracking-[0.14em] text-hcx-cyan">
+            <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+              <span className="animate-pulse-dot absolute inline-flex h-full w-full rounded-full bg-hcx-green" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-hcx-green" />
+            </span>
+            Independent threat research
           </p>
 
-          <h1 className="mt-4 text-3xl font-bold leading-[1.12] tracking-tight text-hcx-text sm:mt-5 sm:text-4xl lg:text-[2.75rem]">
-            <span className="block">DECODE THE DIGITAL</span>
-            <span className="block text-hcx-cyan">THREAT LANDSCAPE.</span>
+          <h1 className="mt-6 text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.035em] text-hcx-text sm:text-6xl lg:text-[4.25rem]">
+            <span className="block">Decode the digital</span>
+            <span className="font-display block italic text-hcx-cyan">
+              threat landscape.
+            </span>
           </h1>
 
-          <p className="mt-4 max-w-lg text-base leading-relaxed text-hcx-text-secondary sm:mt-5 sm:text-lg">
-            Independent cybersecurity news, threat intelligence, security
-            research and practical cyber labs.
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-hcx-text-secondary sm:text-lg">
+            Independent cybersecurity news, threat intelligence, vulnerability
+            analysis and hands-on cyber labs, written for defenders.
           </p>
 
-          <div className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-stretch">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-stretch">
             <a
               href="#latest-news"
-              className={`group inline-flex items-center justify-center gap-2 rounded-lg bg-hcx-cyan px-5 py-2.5 text-sm font-semibold text-hcx-bg transition-all hover:bg-hcx-cyan/90 hover:shadow-[0_0_20px_rgba(157,140,255,0.25)] sm:px-6 sm:py-3 ${focusRing}`}
+              className={`group inline-flex items-center justify-center gap-2 rounded-full bg-hcx-cyan px-6 py-3 text-sm font-semibold text-hcx-bg transition-all hover:bg-white hover:shadow-[0_8px_30px_-8px_rgba(157,140,255,0.6)] ${focusRing}`}
             >
-              Explore Latest Stories
+              Read the latest research
               <ArrowRightIcon className="shrink-0 transition-transform group-hover:translate-x-0.5" />
             </a>
             <Link
               href="/cyber-lab"
-              className={`inline-flex items-center justify-center rounded-lg border border-hcx-border bg-hcx-card/50 px-5 py-2.5 text-sm font-semibold text-hcx-text transition-all hover:border-hcx-cyan/30 hover:bg-hcx-card sm:px-6 sm:py-3 ${focusRing}`}
+              className={`inline-flex items-center justify-center rounded-full border border-hcx-border bg-white/[0.02] px-6 py-3 text-sm font-semibold text-hcx-text transition-all hover:border-hcx-cyan/40 hover:bg-hcx-cyan/[0.06] ${focusRing}`}
             >
               Explore Cyber Lab
             </Link>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hcx-border/60 pt-5 text-[11px] font-medium uppercase tracking-wider text-hcx-text-secondary sm:text-xs">
-            <span>HCX Threat Research</span>
-            <span className="hidden text-hcx-border sm:inline" aria-hidden="true">
-              |
+          <nav
+            aria-label="Popular topics"
+            className="mt-10 flex flex-wrap items-center gap-2 border-t border-hcx-border pt-6"
+          >
+            <span className="mr-1 font-tech text-[11px] uppercase tracking-[0.14em] text-hcx-text-secondary/70">
+              Topics
             </span>
-            <span>Visual Intelligence</span>
-            <span className="hidden text-hcx-border sm:inline" aria-hidden="true">
-              |
-            </span>
-            <span>Research visualization</span>
-          </div>
+            {[
+              { label: "Threat intel", href: "/threats" },
+              { label: "Vulnerabilities", href: "/vulnerabilities" },
+              { label: "Forensics", href: "/forensics" },
+              { label: "AI security", href: "/ai-security" },
+            ].map((topic) => (
+              <Link
+                key={topic.href}
+                href={topic.href}
+                className={`rounded-full border border-hcx-border px-3 py-1 text-xs font-medium text-hcx-text-secondary transition-colors hover:border-hcx-cyan/40 hover:text-hcx-text ${focusRing}`}
+              >
+                {topic.label}
+              </Link>
+            ))}
+          </nav>
         </div>
 
         <HeroVisual />
       </div>
+
+      <MountainRidge className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full sm:h-24" />
     </section>
   );
 }

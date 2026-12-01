@@ -18,16 +18,12 @@ export function SectionHeading({
 
   return (
     <div className={`${spacingClass} max-w-2xl ${alignClass}`}>
-      {label && (
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-hcx-cyan mb-3">
-          {label}
-        </p>
-      )}
-      <h2 className="break-words text-2xl font-bold uppercase tracking-[0.08em] text-hcx-text md:text-3xl">
+      {label && <p className="hcx-eyebrow mb-4">{label}</p>}
+      <h2 className="break-words text-3xl font-semibold tracking-[-0.025em] text-hcx-text md:text-[2.5rem] md:leading-[1.1]">
         {title}
       </h2>
       {description && (
-        <p className="mt-3 text-base text-hcx-text-secondary leading-relaxed">
+        <p className="mt-4 text-base leading-relaxed text-hcx-text-secondary">
           {description}
         </p>
       )}

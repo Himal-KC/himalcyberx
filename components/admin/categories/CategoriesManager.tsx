@@ -38,7 +38,7 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
           <p className="font-tech text-xs font-semibold uppercase tracking-[0.15em] text-hcx-cyan">
             Content
           </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-hcx-text">
+          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-hcx-text">
             CATEGORIES
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-hcx-text-secondary">

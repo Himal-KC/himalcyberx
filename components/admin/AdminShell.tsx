@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CloseIcon, MenuIcon } from "@/components/icons";
+import Link from "next/link";
+import { CloseIcon, HCXLogoIcon, MenuIcon } from "@/components/icons";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminSignOutButton } from "@/components/admin/AdminSignOutButton";
 import { focusRing } from "@/lib/page-data";
@@ -22,18 +23,34 @@ export function AdminShell({
   return (
     <div className="min-h-screen bg-hcx-bg text-hcx-text">
       <div className="flex min-h-screen">
-        <aside className="hidden w-64 shrink-0 border-r border-hcx-border bg-hcx-bg-secondary lg:block">
+        <aside className="hidden w-64 shrink-0 border-r border-hcx-border bg-hcx-bg-secondary/60 lg:block">
           <div className="sticky top-0 flex h-screen flex-col">
-            <div className="border-b border-hcx-border px-5 py-5">
-              <p className="font-tech text-xs font-semibold uppercase tracking-[0.2em] text-hcx-cyan">
-                HCX Admin
-              </p>
-              <p className="mt-1 text-xs text-hcx-text-secondary">
-                Content management
-              </p>
+            <div className="flex h-16 items-center border-b border-hcx-border px-5">
+              <Link href="/admin" className={`flex items-center gap-2.5 ${focusRing}`}>
+                <HCXLogoIcon className="shrink-0 text-hcx-cyan" />
+                <span className="leading-tight">
+                  <span className="block text-sm font-semibold tracking-tight text-hcx-text">
+                    Himal<span className="text-hcx-cyan">CyberX</span>
+                  </span>
+                  <span className="block font-tech text-[10px] uppercase tracking-[0.16em] text-hcx-text-secondary/70">
+                    Admin console
+                  </span>
+                </span>
+              </Link>
             </div>
-            <div className="flex-1 overflow-y-auto px-3 py-4">
+            <div className="flex-1 overflow-y-auto px-3 py-5">
               <AdminSidebar newMessageCount={newMessageCount} />
+            </div>
+            <div className="border-t border-hcx-border p-3">
+              <Link
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`flex items-center justify-between rounded-lg border border-hcx-border px-3 py-2 text-xs font-medium text-hcx-text-secondary transition-colors hover:border-hcx-cyan/40 hover:text-hcx-text ${focusRing}`}
+              >
+                View live site
+                <span aria-hidden="true">↗</span>
+              </Link>
             </div>
           </div>
         </aside>
@@ -53,10 +70,18 @@ export function AdminShell({
           aria-hidden={!mobileNavOpen}
         >
           <div className="flex h-full flex-col">
-            <div className="flex items-center justify-between border-b border-hcx-border px-4 py-4">
-              <p className="font-tech text-xs font-semibold uppercase tracking-[0.2em] text-hcx-cyan">
-                HCX Admin
-              </p>
+            <div className="flex h-16 items-center justify-between border-b border-hcx-border px-4">
+              <Link href="/admin" className={`flex items-center gap-2.5 ${focusRing}`}>
+                <HCXLogoIcon className="shrink-0 text-hcx-cyan" />
+                <span className="leading-tight">
+                  <span className="block text-sm font-semibold tracking-tight text-hcx-text">
+                    Himal<span className="text-hcx-cyan">CyberX</span>
+                  </span>
+                  <span className="block font-tech text-[10px] uppercase tracking-[0.16em] text-hcx-text-secondary/70">
+                    Admin console
+                  </span>
+                </span>
+              </Link>
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
@@ -77,7 +102,7 @@ export function AdminShell({
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 border-b border-hcx-border bg-hcx-bg/90 backdrop-blur-lg">
-            <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
+            <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
@@ -88,20 +113,31 @@ export function AdminShell({
                 >
                   <MenuIcon className="h-5 w-5" />
                 </button>
-                <div>
-                  <p className="font-tech text-xs font-semibold uppercase tracking-[0.15em] text-hcx-cyan">
-                    HCX Admin
-                  </p>
-                  <p className="truncate text-xs text-hcx-text-secondary sm:text-sm">
-                    {userEmail}
-                  </p>
-                </div>
+                <Link
+                  href="/admin/articles/new"
+                  className={`hidden items-center gap-1.5 rounded-full bg-hcx-cyan px-4 py-1.5 text-sm font-semibold text-hcx-bg transition-colors hover:bg-white sm:inline-flex ${focusRing}`}
+                >
+                  <span aria-hidden="true">+</span>
+                  New article
+                </Link>
               </div>
-              <AdminSignOutButton />
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="hidden min-w-0 text-right sm:block">
+                  <p className="text-[11px] text-hcx-text-secondary/70">Signed in as</p>
+                  <p className="truncate text-sm font-medium text-hcx-text">{userEmail}</p>
+                </div>
+                <span
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hcx-cyan/40 bg-hcx-cyan/10 text-sm font-bold text-hcx-cyan"
+                  aria-hidden="true"
+                >
+                  {userEmail.trim().charAt(0).toUpperCase() || "A"}
+                </span>
+                <AdminSignOutButton />
+              </div>
             </div>
           </header>
 
-          <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+          <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10">{children}</main>
         </div>
       </div>
     </div>

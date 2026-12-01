@@ -61,7 +61,7 @@ export default async function AdminAgentPage({
   return (
     <div>
       <div className="mb-8">
-        <p className="font-tech text-xs font-semibold uppercase tracking-[0.15em] text-hcx-cyan">
+        <p className="hcx-eyebrow">
           Content Automation
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-3">

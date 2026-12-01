@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MountainRidge } from "@/components/MountainRidge";
 import { CookiePreferencesLink } from "@/components/consent/CookiePreferencesLink";
 import { GitHubIcon, LinkedInIcon, XIcon } from "@/components/icons";
 import {
@@ -97,8 +98,9 @@ export function Footer({ settings: settingsProp }: FooterProps) {
     settings.footerDescription !== settings.siteTagline;
 
   return (
-    <footer className="border-t border-hcx-border bg-hcx-bg-secondary">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <footer className="relative border-t border-hcx-border bg-hcx-bg-secondary/80">
+      <MountainRidge className="pointer-events-none absolute inset-x-0 -top-12 h-12 w-full sm:-top-16 sm:h-16" />
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         <div className="grid gap-8 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-8 lg:grid-cols-[minmax(0,1.25fr)_repeat(3,minmax(0,1fr))] lg:gap-x-10 lg:gap-y-0">
           <div className="min-w-0 sm:col-span-2 lg:col-span-1">
             <Link
@@ -108,7 +110,7 @@ export function Footer({ settings: settingsProp }: FooterProps) {
             >
               <SiteNameDisplay name={settings.siteName} />
             </Link>
-            <p className="mt-2 text-sm font-medium text-hcx-text-secondary">
+            <p className="font-display mt-2 text-xl italic text-hcx-text/90">
               {settings.siteTagline}
             </p>
             {showFooterDescription ? (
@@ -119,7 +121,7 @@ export function Footer({ settings: settingsProp }: FooterProps) {
           </div>
 
           <nav aria-label="Explore">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-hcx-text">
+            <h3 className="font-tech text-[11px] font-medium uppercase tracking-[0.14em] text-hcx-cyan">
               Explore
             </h3>
             <ul className="mt-3 space-y-0.5">
@@ -134,7 +136,7 @@ export function Footer({ settings: settingsProp }: FooterProps) {
           </nav>
 
           <nav aria-label="Company and platform">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-hcx-text">
+            <h3 className="font-tech text-[11px] font-medium uppercase tracking-[0.14em] text-hcx-cyan">
               Company / Platform
             </h3>
             <ul className="mt-3 space-y-0.5">
@@ -149,7 +151,7 @@ export function Footer({ settings: settingsProp }: FooterProps) {
           </nav>
 
           <div className="min-w-0 sm:col-span-2 lg:col-span-1">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-hcx-text">
+            <h3 className="font-tech text-[11px] font-medium uppercase tracking-[0.14em] text-hcx-cyan">
               Connect
             </h3>
 
