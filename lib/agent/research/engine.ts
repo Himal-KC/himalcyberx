@@ -87,7 +87,7 @@ export async function runAgentResearch(
 
   const runId = created.data.id;
 
-  const inventory = await loadSiteContentInventory();
+  const inventory = await loadSiteContentInventory(input.supabase);
   const awareness: ContentAwarenessResult = analyzeContentAwareness({
     contentType,
     topic,

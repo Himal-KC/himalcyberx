@@ -2,8 +2,10 @@ import { logQueryError } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
 import type { Lab } from "@/lib/supabase/types";
 
-export async function getAdminLabs(): Promise<Lab[]> {
-  const supabase = await createClient();
+export async function getAdminLabs(
+  client?: Awaited<ReturnType<typeof createClient>>,
+): Promise<Lab[]> {
+  const supabase = client ?? (await createClient());
   const { data, error } = await supabase
     .from("labs")
     .select("*")
@@ -36,8 +38,9 @@ export async function getAdminLabById(id: string): Promise<Lab | null> {
 export async function isLabSlugTaken(
   slug: string,
   excludeId?: string,
+  client?: Awaited<ReturnType<typeof createClient>>,
 ): Promise<boolean> {
-  const supabase = await createClient();
+  const supabase = client ?? (await createClient());
   let query = supabase.from("labs").select("id").eq("slug", slug);
 
   if (excludeId) {

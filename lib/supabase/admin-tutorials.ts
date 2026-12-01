@@ -2,8 +2,10 @@ import { logQueryError } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
 import type { Tutorial } from "@/lib/supabase/types";
 
-export async function getAdminTutorials(): Promise<Tutorial[]> {
-  const supabase = await createClient();
+export async function getAdminTutorials(
+  client?: Awaited<ReturnType<typeof createClient>>,
+): Promise<Tutorial[]> {
+  const supabase = client ?? (await createClient());
   const { data, error } = await supabase
     .from("tutorials")
     .select("*")
@@ -38,8 +40,9 @@ export async function getAdminTutorialById(
 export async function isTutorialSlugTaken(
   slug: string,
   excludeId?: string,
+  client?: Awaited<ReturnType<typeof createClient>>,
 ): Promise<boolean> {
-  const supabase = await createClient();
+  const supabase = client ?? (await createClient());
   let query = supabase.from("tutorials").select("id").eq("slug", slug);
 
   if (excludeId) {

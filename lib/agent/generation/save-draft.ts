@@ -145,7 +145,7 @@ export async function saveGeneratedDraft({
     ...logContext,
   });
 
-  const slug = await resolveUniqueSlug(run.content_type, draft.slug);
+  const slug = await resolveUniqueSlug(run.content_type, draft.slug, supabase);
 
   if (run.content_type === "article" && draft.contentType === "article") {
     const validatedCategoryId = await resolveArticleCategoryIdForAgentSave({
