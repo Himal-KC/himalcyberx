@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { MountainRidge } from "@/components/MountainRidge";
 import { ArrowRightIcon } from "@/components/icons";
@@ -11,174 +12,100 @@ const accentDot = {
   green: "bg-hcx-green",
 } as const;
 
+const accentRing = {
+  red: "border-hcx-red/60",
+  cyan: "border-hcx-cyan/60",
+  orange: "border-hcx-orange/60",
+  green: "border-hcx-green/60",
+} as const;
+
+/** Summit positions (percent of the topography image) for each coverage area. */
+const summitPositions: Record<string, { left: string; top: string }> = {
+  Ransomware: { left: "21%", top: "38.5%" },
+  "Threat Actors": { left: "52%", top: "15.5%" },
+  Phishing: { left: "77%", top: "41%" },
+  Malware: { left: "37.5%", top: "61.5%" },
+};
+
 function HeroVisual() {
   return (
-    <div className="relative w-full max-w-lg mx-auto lg:max-w-none">
+    <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
       <div
         className="hcx-panel relative overflow-hidden rounded-2xl"
         aria-hidden="true"
       >
-        <div className="relative aspect-[4/3] sm:aspect-[5/4]">
-          <div
-            className="absolute inset-0 opacity-25"
-            style={{
-              backgroundImage: `
-                linear-gradient(rgba(157,140,255,0.06) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(157,140,255,0.06) 1px, transparent 1px)
-              `,
-              backgroundSize: "28px 28px",
-            }}
+        <div className="relative aspect-[3/2] overflow-hidden">
+          <Image
+            src="/brand/threat-topography.svg"
+            alt=""
+            fill
+            priority
+            unoptimized
+            className="object-cover"
           />
 
-          <div className="absolute left-4 top-4 z-10">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-hcx-text-secondary">
-              HCX Threat Research
-            </p>
-          </div>
+          <div className="hcx-scan-beam pointer-events-none absolute inset-x-0 top-0" />
 
-          <div className="absolute right-4 top-4 z-10 text-right">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-hcx-green">
-              Visual Intelligence
-            </p>
-            <p className="mt-0.5 text-[9px] font-medium uppercase tracking-wider text-hcx-text-secondary/70">
-              Research visualization
-            </p>
-          </div>
-
-          <svg
-            className="absolute inset-0 h-full w-full"
-            viewBox="0 0 400 320"
-            fill="none"
-          >
-            <circle
-              cx="200"
-              cy="160"
-              r="110"
-              stroke="rgba(157,140,255,0.12)"
-              strokeWidth="1"
-            />
-            <circle
-              cx="200"
-              cy="160"
-              r="75"
-              stroke="rgba(157,140,255,0.08)"
-              strokeWidth="1"
-            />
-            <circle
-              cx="200"
-              cy="160"
-              r="40"
-              stroke="rgba(157,140,255,0.15)"
-              strokeWidth="1"
-            />
-
-            <line
-              x1="200"
-              y1="50"
-              x2="200"
-              y2="270"
-              stroke="rgba(157,140,255,0.06)"
-            />
-            <line
-              x1="90"
-              y1="160"
-              x2="310"
-              y2="160"
-              stroke="rgba(157,140,255,0.06)"
-            />
-            <line
-              x1="122"
-              y1="82"
-              x2="278"
-              y2="238"
-              stroke="rgba(157,140,255,0.04)"
-            />
-            <line
-              x1="278"
-              y1="82"
-              x2="122"
-              y2="238"
-              stroke="rgba(157,140,255,0.04)"
-            />
-
-            <g className="animate-radar-sweep" style={{ transformOrigin: "200px 160px" }}>
-              <path
-                d="M200 160 L200 50 A110 110 0 0 1 277.8 97.2 Z"
-                fill="rgba(157,140,255,0.06)"
-              />
-              <line
-                x1="200"
-                y1="160"
-                x2="200"
-                y2="50"
-                stroke="rgba(157,140,255,0.35)"
-                strokeWidth="1"
-              />
-            </g>
-
-            <circle cx="200" cy="160" r="5" fill="#9D8CFF" opacity="0.9" />
-            <circle cx="200" cy="50" r="3.5" fill="#4FE3C1" opacity="0.85" />
-            <circle cx="310" cy="160" r="3.5" fill="#9D8CFF" opacity="0.75" />
-            <circle cx="200" cy="270" r="3.5" fill="#4FE3C1" opacity="0.65" />
-            <circle cx="90" cy="160" r="3.5" fill="#9D8CFF" opacity="0.7" />
-            <circle cx="122" cy="82" r="2.5" fill="#A9A3C7" opacity="0.55" />
-            <circle cx="278" cy="82" r="2.5" fill="#A9A3C7" opacity="0.5" />
-            <circle cx="278" cy="238" r="2.5" fill="#A9A3C7" opacity="0.5" />
-            <circle cx="122" cy="238" r="2.5" fill="#A9A3C7" opacity="0.45" />
-            <circle cx="248" cy="98" r="2" fill="#FF3B5C" opacity="0.7" />
-            <circle cx="155" cy="215" r="2" fill="#FFB020" opacity="0.65" />
-            <circle cx="265" cy="195" r="2" fill="#4FE3C1" opacity="0.55" />
-
-            <line
-              x1="200"
-              y1="160"
-              x2="200"
-              y2="50"
-              stroke="rgba(157,140,255,0.25)"
-              strokeWidth="0.75"
-            />
-            <line
-              x1="200"
-              y1="160"
-              x2="310"
-              y2="160"
-              stroke="rgba(157,140,255,0.2)"
-              strokeWidth="0.75"
-            />
-            <line
-              x1="200"
-              y1="160"
-              x2="248"
-              y2="98"
-              stroke="rgba(255,59,92,0.25)"
-              strokeWidth="0.75"
-            />
-            <line
-              x1="200"
-              y1="160"
-              x2="155"
-              y2="215"
-              stroke="rgba(255,176,32,0.2)"
-              strokeWidth="0.75"
-            />
-          </svg>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 border-t border-hcx-border bg-hcx-bg/70 p-3 backdrop-blur-sm sm:grid-cols-4 sm:gap-3 sm:p-4">
-          {intelligenceCoverage.map((item) => (
-            <div
-              key={item.label}
-              className="rounded-lg border border-hcx-border bg-hcx-card/80 px-2 py-2.5 text-center sm:px-3"
-            >
-              <span
-                className={`mx-auto mb-2 block h-1.5 w-1.5 rounded-full ${accentDot[item.accent]}`}
-                aria-hidden="true"
-              />
-              <p className="text-[9px] font-semibold uppercase tracking-wider text-hcx-text-secondary sm:text-[10px]">
-                {item.label}
+          <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 sm:p-5">
+            <div>
+              <p className="font-tech text-[10px] font-medium uppercase tracking-[0.18em] text-hcx-text sm:text-[11px]">
+                HCX <span className="text-hcx-cyan">//</span> Threat topography
+              </p>
+              <p className="mt-1 font-tech text-[10px] text-hcx-text-secondary/70">
+                Himalayan range model
               </p>
             </div>
-          ))}
+            <div className="text-right">
+              <p className="font-tech text-[10px] text-hcx-green sm:text-[11px]">
+                27.9881°N 86.9250°E
+              </p>
+              <p className="mt-1 font-tech text-[10px] text-hcx-text-secondary/70">
+                Sagarmatha · 8,849 m
+              </p>
+            </div>
+          </div>
+
+          {intelligenceCoverage.map((item) => {
+            const pos = summitPositions[item.label];
+            if (!pos) return null;
+            return (
+              <div
+                key={item.label}
+                className="absolute -translate-x-1/2 -translate-y-full"
+                style={pos}
+              >
+                <div className="flex flex-col items-center">
+                  <span className="whitespace-nowrap rounded-md border border-hcx-border bg-hcx-bg/85 px-2 py-0.5 font-tech text-[9px] uppercase tracking-[0.12em] text-hcx-text backdrop-blur-sm sm:text-[10px]">
+                    {item.label}
+                  </span>
+                  <span className="h-3 w-px bg-hcx-text-secondary/40" />
+                  <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+                    <span
+                      className={`animate-pulse-dot absolute h-4 w-4 rounded-full border ${accentRing[item.accent]}`}
+                    />
+                    <span className={`h-2 w-2 rounded-full ${accentDot[item.accent]}`} />
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t border-hcx-border bg-hcx-bg/60 px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            {intelligenceCoverage.map((item) => (
+              <span
+                key={item.label}
+                className="inline-flex items-center gap-1.5 font-tech text-[10px] uppercase tracking-[0.12em] text-hcx-text-secondary"
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${accentDot[item.accent]}`} />
+                {item.label}
+              </span>
+            ))}
+          </div>
+          <span className="hidden shrink-0 font-tech text-[10px] uppercase tracking-[0.12em] text-hcx-text-secondary/50 sm:inline">
+            Coverage map
+          </span>
         </div>
       </div>
     </div>

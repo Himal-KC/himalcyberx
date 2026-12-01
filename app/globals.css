@@ -60,7 +60,8 @@ body {
   }
 
   .animate-pulse-dot,
-  .animate-radar-sweep {
+  .animate-radar-sweep,
+  .hcx-scan-beam {
     animation: none !important;
   }
 
@@ -457,4 +458,34 @@ body {
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(157, 140, 255, 0.6), transparent);
   pointer-events: none;
+}
+
+@keyframes hcx-scan {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(420%);
+    opacity: 0;
+  }
+}
+
+.hcx-scan-beam {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(157, 140, 255, 0.0) 40%,
+    rgba(157, 140, 255, 0.16) 92%,
+    rgba(79, 227, 193, 0.55) 100%
+  );
+  height: 22%;
+  mix-blend-mode: screen;
+  animation: hcx-scan 6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
