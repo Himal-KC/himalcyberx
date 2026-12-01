@@ -1,0 +1,642 @@
+import "server-only";
+
+import {
+  jaccardTokenSimilarity,
+  tokenizeAwarenessText,
+} from "@/lib/agent/content-awareness";
+import { applyRecommendedArticleCategoryToDraft } from "@/lib/agent/category/apply-article-category";
+import { runDeterministicAgentDraftCleanup } from "@/lib/agent/content/deterministic-cleanup-engine";
+import { runAgentGeneration } from "@/lib/agent/generation/engine";
+import { runAgentFeaturedImageGeneration } from "@/lib/agent/image/engine";
+import { hasOpenAiApiKey } from "@/lib/agent/openai/env";
+import { runAgentContentPublication } from "@/lib/agent/publish/engine";
+import { runAgentReadinessEvaluation } from "@/lib/agent/readiness/engine";
+import { listRecentKevEntries } from "@/lib/agent/research/cisa-kev";
+import { runAgentResearch } from "@/lib/agent/research/engine";
+import { hasTavilyApiKey } from "@/lib/agent/research/env";
+import { runAgentResearchImprovement } from "@/lib/agent/research/improve-research-engine";
+import { acceptAgentReviewFindings } from "@/lib/agent/review/accept-review";
+import { runPhase5AutomaticSafeRevision } from "@/lib/agent/review/automatic-revision-engine";
+import { runAgentReview } from "@/lib/agent/review/engine";
+import { HCX_ADMIN_ROLE, getConfiguredAdminEmail } from "@/lib/supabase/admin-access";
+import type { createClient } from "@/lib/supabase/server";
+import { createServiceServerClient, hasServiceRoleEnv } from "@/lib/supabase/service-server";
+import type { AgentContentType } from "@/lib/supabase/types";
+import {
+  ARTICLE_FALLBACK_TOPICS,
+  LAB_TOPICS,
+  TUTORIAL_TOPICS,
+} from "@/lib/auto-publish/topics";
+
+/* -------------------------------------------------------------------------- */
+/* Types                                                                      */
+/* -------------------------------------------------------------------------- */
+
+type AgentSupabase = Awaited<ReturnType<typeof createClient>>;
+type ServiceSupabase = ReturnType<typeof createServiceServerClient>;
+
+export const AUTO_PUBLISH_CONTENT_TYPES: readonly AgentContentType[] = [
+  "article",
+  "tutorial",
+  "lab",
+];
+
+export type AutoPublishStep =
+  | "research"
+  | "improve_research"
+  | "generate"
+  | "categorize"
+  | "review"
+  | "cleanup"
+  | "revise"
+  | "accept"
+  | "image"
+  | "readiness"
+  | "publish"
+  | "done";
+
+export type AutoPublishStatus =
+  | "pending"
+  | "running"
+  | "published"
+  | "needs_review"
+  | "failed";
+
+interface AutoPublishJob {
+  id: string;
+  run_date: string;
+  content_type: AgentContentType;
+  topic: string;
+  agent_run_id: string | null;
+  step: AutoPublishStep;
+  status: AutoPublishStatus;
+  attempts: number;
+  revision_attempts: number;
+  research_improvements: number;
+  topic_swaps: number;
+  tried_topics: string[];
+  log: AutoPublishLogEntry[];
+}
+
+interface AutoPublishLogEntry {
+  at: string;
+  step: AutoPublishStep;
+  ok: boolean;
+  message: string;
+}
+
+interface StepResult {
+  next: AutoPublishStep;
+  status?: AutoPublishStatus;
+  message: string;
+  patch?: Partial<Pick<AutoPublishJob, "agent_run_id" | "revision_attempts" | "research_improvements" | "topic" | "topic_swaps" | "tried_topics">> & {
+    published_url?: string | null;
+  };
+  /** True when the step failed and should be retried. */
+  retry?: boolean;
+}
+
+export interface AutoPublishTickSummary {
+  ok: boolean;
+  date: string;
+  createdJobs: string[];
+  processed: Array<{ jobId: string; contentType: string; step: string; message: string }>;
+  remaining: number;
+  error?: string;
+}
+
+const JOBS_TABLE = "auto_publish_jobs";
+const MAX_STEP_ATTEMPTS = 3;
+const MAX_RESEARCH_IMPROVEMENTS = 2;
+const MAX_REVISIONS = 2;
+const MAX_TOPIC_SWAPS = 2;
+const LOCK_MINUTES = 6;
+/** Only start another step while under this budget, so one long step still fits in 300s. */
+const TICK_BUDGET_MS = 60_000;
+const DUPLICATE_SIMILARITY = 0.55;
+
+/* -------------------------------------------------------------------------- */
+/* Helpers                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export function sydneyDate(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Australia/Sydney",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+function trimMessage(message: string): string {
+  return message.replace(/\s+/g, " ").trim().slice(0, 600);
+}
+
+function asAgentClient(client: ServiceSupabase): AgentSupabase {
+  return client as unknown as AgentSupabase;
+}
+
+async function resolveAdminUserId(service: ServiceSupabase): Promise<string | null> {
+  const configuredEmail = getConfiguredAdminEmail();
+  const { data, error } = await service.auth.admin.listUsers({ page: 1, perPage: 200 });
+  if (error || !data) {
+    return null;
+  }
+
+  const admin = data.users.find((user) => {
+    if (user.app_metadata?.role !== HCX_ADMIN_ROLE) {
+      return false;
+    }
+    if (!configuredEmail) {
+      return true;
+    }
+    return user.email?.trim().toLowerCase() === configuredEmail;
+  });
+
+  return admin?.id ?? null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Topic selection                                                            */
+/* -------------------------------------------------------------------------- */
+
+interface ExistingCoverage {
+  titles: Set<string>[];
+  text: string;
+}
+
+async function loadExistingCoverage(
+  service: ServiceSupabase,
+  contentType: AgentContentType,
+): Promise<ExistingCoverage> {
+  const table =
+    contentType === "article" ? "articles" : contentType === "tutorial" ? "tutorials" : "labs";
+
+  const [content, runs, jobs] = await Promise.all([
+    service.from(table).select("title").limit(1000),
+    service.from("agent_runs").select("topic").eq("content_type", contentType).limit(1000),
+    service.from(JOBS_TABLE).select("topic, tried_topics").eq("content_type", contentType).limit(1000),
+  ]);
+
+  const phrases: string[] = [];
+  for (const row of content.data ?? []) {
+    if (typeof row.title === "string") phrases.push(row.title);
+  }
+  for (const row of runs.data ?? []) {
+    if (typeof row.topic === "string") phrases.push(row.topic);
+  }
+  for (const row of jobs.data ?? []) {
+    if (typeof row.topic === "string") phrases.push(row.topic);
+    if (Array.isArray(row.tried_topics)) {
+      for (const topic of row.tried_topics) {
+        if (typeof topic === "string") phrases.push(topic);
+      }
+    }
+  }
+
+  return {
+    titles: phrases.map((phrase) => new Set(tokenizeAwarenessText(phrase))),
+    text: phrases.join("\n").toUpperCase(),
+  };
+}
+
+function isCovered(topic: string, coverage: ExistingCoverage): boolean {
+  const tokens = new Set(tokenizeAwarenessText(topic));
+  return coverage.titles.some(
+    (existing) => jaccardTokenSimilarity(tokens, existing) >= DUPLICATE_SIMILARITY,
+  );
+}
+
+async function pickTopic(
+  service: ServiceSupabase,
+  contentType: AgentContentType,
+  exclude: string[] = [],
+): Promise<string | null> {
+  const coverage = await loadExistingCoverage(service, contentType);
+  const excluded = new Set(exclude.map((topic) => topic.trim().toLowerCase()));
+  const usable = (topic: string) =>
+    !excluded.has(topic.trim().toLowerCase()) && !isCovered(topic, coverage);
+
+  if (contentType === "article") {
+    const kev = await listRecentKevEntries(40);
+    for (const entry of kev ?? []) {
+      if (coverage.text.includes(entry.cveId)) {
+        continue;
+      }
+      const product = [entry.vendorProject, entry.product].filter(Boolean).join(" ");
+      const topic = `${entry.cveId}: ${entry.vulnerabilityName || `${product} vulnerability`} actively exploited (${product}) — impact, affected versions and mitigation`;
+      if (usable(topic)) {
+        return topic.slice(0, 480);
+      }
+    }
+    return ARTICLE_FALLBACK_TOPICS.find(usable) ?? null;
+  }
+
+  const list = contentType === "tutorial" ? TUTORIAL_TOPICS : LAB_TOPICS;
+  return list.find(usable) ?? null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Job bookkeeping                                                            */
+/* -------------------------------------------------------------------------- */
+
+async function ensureJobsForDate(
+  service: ServiceSupabase,
+  date: string,
+): Promise<string[]> {
+  const { data: existing, error } = await service
+    .from(JOBS_TABLE)
+    .select("content_type")
+    .eq("run_date", date);
+
+  if (error) {
+    throw new Error(`Unable to read ${JOBS_TABLE}: ${error.message}`);
+  }
+
+  const present = new Set((existing ?? []).map((row) => row.content_type as string));
+  const created: string[] = [];
+
+  for (const contentType of AUTO_PUBLISH_CONTENT_TYPES) {
+    if (present.has(contentType)) {
+      continue;
+    }
+
+    const topic = await pickTopic(service, contentType);
+    const insert = {
+      run_date: date,
+      content_type: contentType,
+      topic: topic ?? "No unused topic available",
+      step: topic ? "research" : "done",
+      status: topic ? "pending" : "failed",
+      tried_topics: topic ? [topic] : [],
+      last_error: topic ? null : "Every curated topic is already covered. Add more topics in lib/auto-publish/topics.ts.",
+      log: [],
+    };
+
+    const { error: insertError } = await service.from(JOBS_TABLE).insert(insert);
+    // A unique violation means a concurrent tick already created it.
+    if (!insertError) {
+      created.push(`${contentType}: ${insert.topic}`);
+    }
+  }
+
+  return created;
+}
+
+async function claimNextJob(
+  service: ServiceSupabase,
+  date: string,
+): Promise<AutoPublishJob | null> {
+  const nowIso = new Date().toISOString();
+  const { data: candidates } = await service
+    .from(JOBS_TABLE)
+    .select("id")
+    .eq("run_date", date)
+    .in("status", ["pending", "running"])
+    .or(`locked_until.is.null,locked_until.lt."${nowIso}"`)
+    .order("updated_at", { ascending: true })
+    .limit(3);
+
+  for (const candidate of candidates ?? []) {
+    const lockUntil = new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString();
+    const { data: claimed } = await service
+      .from(JOBS_TABLE)
+      .update({ locked_until: lockUntil, status: "running" })
+      .eq("id", candidate.id)
+      .or(`locked_until.is.null,locked_until.lt."${nowIso}"`)
+      .select("*")
+      .maybeSingle();
+
+    if (claimed) {
+      return {
+        ...claimed,
+        tried_topics: Array.isArray(claimed.tried_topics) ? claimed.tried_topics : [],
+        log: Array.isArray(claimed.log) ? claimed.log : [],
+      } as AutoPublishJob;
+    }
+  }
+
+  return null;
+}
+
+async function saveJob(
+  service: ServiceSupabase,
+  job: AutoPublishJob,
+  result: StepResult,
+  fromStep: AutoPublishStep,
+): Promise<void> {
+  const entry: AutoPublishLogEntry = {
+    at: new Date().toISOString(),
+    step: fromStep,
+    ok: !result.retry && result.status !== "failed",
+    message: trimMessage(result.message),
+  };
+
+  const attempts = result.retry ? job.attempts + 1 : 0;
+  let next = result.next;
+  let status: AutoPublishStatus = result.status ?? (next === "done" ? "needs_review" : "running");
+  let lastError: string | null = result.retry || status === "failed" || status === "needs_review"
+    ? entry.message
+    : null;
+
+  if (result.retry && attempts >= MAX_STEP_ATTEMPTS) {
+    next = "done";
+    status = job.agent_run_id && fromStep !== "research" ? "needs_review" : "failed";
+    lastError = `Gave up at "${fromStep}" after ${attempts} attempts: ${entry.message}`;
+  }
+
+  await service
+    .from(JOBS_TABLE)
+    .update({
+      ...result.patch,
+      step: next,
+      status,
+      attempts,
+      last_error: lastError,
+      locked_until: null,
+      log: [...job.log, entry].slice(-60),
+    })
+    .eq("id", job.id);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Step execution                                                             */
+/* -------------------------------------------------------------------------- */
+
+async function swapTopicOrStop(
+  service: ServiceSupabase,
+  job: AutoPublishJob,
+  reason: string,
+): Promise<StepResult> {
+  if (job.topic_swaps >= MAX_TOPIC_SWAPS) {
+    return { next: "done", status: "failed", message: `${reason} No more topic swaps left.` };
+  }
+
+  const replacement = await pickTopic(service, job.content_type, job.tried_topics);
+  if (!replacement) {
+    return { next: "done", status: "failed", message: `${reason} No replacement topic available.` };
+  }
+
+  return {
+    next: "research",
+    message: `${reason} Switching topic to: ${replacement}`,
+    patch: {
+      topic: replacement,
+      topic_swaps: job.topic_swaps + 1,
+      tried_topics: [...job.tried_topics, replacement],
+      agent_run_id: null,
+      research_improvements: 0,
+      revision_attempts: 0,
+    },
+  };
+}
+
+async function runStep(
+  service: ServiceSupabase,
+  job: AutoPublishJob,
+  adminUserId: string,
+): Promise<StepResult> {
+  const supabase = asAgentClient(service);
+  const runId = job.agent_run_id ?? "";
+
+  if (job.step !== "research" && !runId) {
+    return { next: "research", message: "Missing agent run; restarting research." };
+  }
+
+  switch (job.step) {
+    case "research": {
+      const outcome = await runAgentResearch({
+        supabase,
+        contentType: job.content_type,
+        topic: job.topic,
+      });
+      if (!outcome.ok) {
+        if (/duplicate/i.test(outcome.error)) {
+          return swapTopicOrStop(service, job, outcome.error);
+        }
+        return { next: "research", retry: true, message: outcome.error };
+      }
+      return {
+        next: outcome.result.canGenerateDraft ? "generate" : "improve_research",
+        message: outcome.result.canGenerateDraft
+          ? "Research complete."
+          : "Research needs more evidence.",
+        patch: { agent_run_id: outcome.result.agentRunId },
+      };
+    }
+
+    case "improve_research": {
+      if (job.research_improvements >= MAX_RESEARCH_IMPROVEMENTS) {
+        return swapTopicOrStop(service, job, "Not enough reliable sources for this topic.");
+      }
+      const outcome = await runAgentResearchImprovement({ supabase, agentRunId: runId });
+      const improvements = job.research_improvements + 1;
+      if (!outcome.ok) {
+        return {
+          next: "improve_research",
+          message: outcome.error,
+          patch: { research_improvements: improvements },
+        };
+      }
+      return {
+        next: outcome.result.canGenerateDraft ? "generate" : "improve_research",
+        message: outcome.result.canGenerateDraft
+          ? "Research improved and sufficient."
+          : "Research still insufficient.",
+        patch: { research_improvements: improvements },
+      };
+    }
+
+    case "generate": {
+      const outcome = await runAgentGeneration({ supabase, agentRunId: runId });
+      if (!outcome.ok) {
+        return { next: "generate", retry: true, message: outcome.error };
+      }
+      return {
+        next: job.content_type === "article" ? "categorize" : "review",
+        message: "Draft written.",
+      };
+    }
+
+    case "categorize": {
+      const outcome = await applyRecommendedArticleCategoryToDraft({ supabase, agentRunId: runId });
+      return {
+        next: "review",
+        message: outcome.ok ? `Category set: ${outcome.categoryName}` : `Category skipped: ${outcome.error}`,
+      };
+    }
+
+    case "review": {
+      const outcome = await runAgentReview({ supabase, agentRunId: runId, adminUserId });
+      if (!outcome.ok) {
+        return { next: "review", retry: true, message: outcome.error };
+      }
+      return {
+        next: "cleanup",
+        message: `Review ${outcome.result.review.status}, quality ${outcome.result.review.qualityScore}.`,
+      };
+    }
+
+    case "cleanup": {
+      const outcome = await runDeterministicAgentDraftCleanup({ supabase, agentRunId: runId, adminUserId });
+      return {
+        next: "revise",
+        message: outcome.ok
+          ? `Cleanup applied (${outcome.changeSummary.length} changes).`
+          : `Cleanup not needed: ${outcome.error}`,
+      };
+    }
+
+    case "revise": {
+      if (job.revision_attempts >= MAX_REVISIONS) {
+        return { next: "accept", message: "Revision limit reached." };
+      }
+      const outcome = await runPhase5AutomaticSafeRevision({ supabase, agentRunId: runId, adminUserId });
+      if (!outcome.ok) {
+        return { next: "accept", message: `No automatic revision: ${outcome.error}` };
+      }
+      return {
+        next: "revise",
+        message: `Revised (${outcome.changeSummary.length} changes).`,
+        patch: { revision_attempts: job.revision_attempts + 1 },
+      };
+    }
+
+    case "accept": {
+      const outcome = await acceptAgentReviewFindings({ supabase, agentRunId: runId, adminUserId });
+      return {
+        next: "image",
+        message: outcome.ok ? "Review findings accepted automatically." : `Acceptance skipped: ${outcome.error}`,
+      };
+    }
+
+    case "image": {
+      const outcome = await runAgentFeaturedImageGeneration({
+        supabase,
+        agentRunId: runId,
+        adminUserId,
+        forceRegenerate: false,
+      });
+      if (!outcome.ok) {
+        if (job.attempts + 1 >= MAX_STEP_ATTEMPTS) {
+          return { next: "readiness", message: `Image failed, continuing: ${outcome.error}` };
+        }
+        return { next: "image", retry: true, message: outcome.error };
+      }
+      return { next: "readiness", message: "Featured image ready." };
+    }
+
+    case "readiness": {
+      const outcome = await runAgentReadinessEvaluation({ supabase, agentRunId: runId });
+      if (!outcome.ok) {
+        return { next: "readiness", retry: true, message: outcome.error };
+      }
+      if (outcome.result.status !== "READY_TO_PUBLISH") {
+        const issues = outcome.result.blockingIssues
+          .map((issue) => issue.message)
+          .slice(0, 5)
+          .join(" | ");
+        return {
+          next: "done",
+          status: "needs_review",
+          message: `Not published (${outcome.result.status}, score ${outcome.result.readinessScore}). ${issues}`,
+        };
+      }
+      return { next: "publish", message: `Ready to publish (score ${outcome.result.readinessScore}).` };
+    }
+
+    case "publish": {
+      const outcome = await runAgentContentPublication({ supabase, agentRunId: runId });
+      if (!outcome.result.success) {
+        return { next: "publish", retry: true, message: outcome.result.message };
+      }
+      return {
+        next: "done",
+        status: "published",
+        message: `Published: ${outcome.result.publicUrl ?? outcome.result.slug ?? "ok"}`,
+        patch: { published_url: outcome.result.publicUrl },
+      };
+    }
+
+    case "done":
+      return { next: "done", message: "Already finished." };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Public entry point                                                         */
+/* -------------------------------------------------------------------------- */
+
+export async function runAutoPublishTick(): Promise<AutoPublishTickSummary> {
+  const date = sydneyDate();
+  const summary: AutoPublishTickSummary = {
+    ok: true,
+    date,
+    createdJobs: [],
+    processed: [],
+    remaining: 0,
+  };
+
+  if (process.env.AUTO_PUBLISH_ENABLED?.trim() !== "true") {
+    return { ...summary, ok: false, error: "AUTO_PUBLISH_ENABLED is not set to true." };
+  }
+  if (!hasServiceRoleEnv()) {
+    return { ...summary, ok: false, error: "SUPABASE_SERVICE_ROLE_KEY is not configured." };
+  }
+  if (!hasOpenAiApiKey() || !hasTavilyApiKey()) {
+    return { ...summary, ok: false, error: "OPENAI_API_KEY and TAVILY_API_KEY must both be configured." };
+  }
+
+  const service = createServiceServerClient();
+  const adminUserId = await resolveAdminUserId(service);
+  if (!adminUserId) {
+    return {
+      ...summary,
+      ok: false,
+      error: "No admin user with app_metadata.role = hcx_admin was found.",
+    };
+  }
+
+  try {
+    summary.createdJobs = await ensureJobsForDate(service, date);
+  } catch (error) {
+    return { ...summary, ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < TICK_BUDGET_MS) {
+    const job = await claimNextJob(service, date);
+    if (!job) {
+      break;
+    }
+
+    const fromStep = job.step;
+    let result: StepResult;
+    try {
+      result = await runStep(service, job, adminUserId);
+    } catch (error) {
+      result = {
+        next: fromStep,
+        retry: true,
+        message: error instanceof Error ? error.message : String(error),
+      };
+    }
+
+    await saveJob(service, job, result, fromStep);
+    summary.processed.push({
+      jobId: job.id,
+      contentType: job.content_type,
+      step: fromStep,
+      message: trimMessage(result.message),
+    });
+  }
+
+  const { count } = await service
+    .from(JOBS_TABLE)
+    .select("id", { count: "exact", head: true })
+    .eq("run_date", date)
+    .in("status", ["pending", "running"]);
+  summary.remaining = count ?? 0;
+
+  return summary;
+}

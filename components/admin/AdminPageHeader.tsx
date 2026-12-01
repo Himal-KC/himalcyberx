@@ -6,7 +6,8 @@ interface AdminPageHeaderProps {
 export function AdminPageHeader({ title, description }: AdminPageHeaderProps) {
   return (
     <div className="mb-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-hcx-text">
+      <p className="hcx-eyebrow mb-3">Admin</p>
+      <h1 className="text-3xl font-semibold tracking-[-0.02em] text-hcx-text">
         {title}
       </h1>
       {description && (

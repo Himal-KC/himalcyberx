@@ -1,7 +1,7 @@
 export const gridPattern = {
   backgroundImage: `
-    linear-gradient(rgba(0,217,255,0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,217,255,0.04) 1px, transparent 1px)
+    linear-gradient(rgba(157,140,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(157,140,255,0.04) 1px, transparent 1px)
   `,
   backgroundSize: "22px 22px",
 };

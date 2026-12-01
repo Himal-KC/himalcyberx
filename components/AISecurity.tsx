@@ -17,7 +17,7 @@ export function AISecurity() {
           {aiSecurityTopics.map((topic) => (
             <article
               key={topic.id}
-              className="group flex flex-col rounded-xl border border-hcx-border bg-hcx-card p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-hcx-cyan/20 hover:shadow-[0_8px_30px_rgba(0,217,255,0.06)]"
+              className="group flex flex-col rounded-xl border border-hcx-border bg-hcx-card p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-hcx-cyan/20 hover:shadow-[0_8px_30px_rgba(157,140,255,0.06)]"
             >
               <span className="text-xs font-semibold uppercase tracking-wide text-hcx-green">
                 {topic.category}

@@ -33,8 +33,10 @@ export async function getAdminArticleSummary(): Promise<ArticleSummaryCounts> {
   };
 }
 
-export async function getAdminArticles(): Promise<AdminArticleRow[]> {
-  const supabase = await createClient();
+export async function getAdminArticles(
+  client?: Awaited<ReturnType<typeof createClient>>,
+): Promise<AdminArticleRow[]> {
+  const supabase = client ?? (await createClient());
   const { data, error } = await supabase
     .from("articles")
     .select("*, categories(name)")
@@ -71,8 +73,9 @@ export { getAdminCategories } from "@/lib/supabase/admin-categories";
 export async function isArticleSlugTaken(
   slug: string,
   excludeId?: string,
+  client?: Awaited<ReturnType<typeof createClient>>,
 ): Promise<boolean> {
-  const supabase = await createClient();
+  const supabase = client ?? (await createClient());
   let query = supabase.from("articles").select("id").eq("slug", slug);
 
   if (excludeId) {

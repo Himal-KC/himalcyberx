@@ -10,7 +10,7 @@ export function AdminLoginPanel() {
       }}
       aria-hidden="true"
     >
-      <div className="absolute inset-0 bg-[#070B14]/30" />
+      <div className="absolute inset-0 bg-[#0B0A16]/30" />
     </div>
   );
 }

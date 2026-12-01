@@ -1,21 +1,24 @@
 export interface AdminNavItem {
   label: string;
   href: string;
+  group: "Workspace" | "Content" | "Audience" | "System";
 }
 
 export const adminNavItems: AdminNavItem[] = [
-  { label: "Overview", href: "/admin" },
-  { label: "Analytics", href: "/admin/analytics" },
-  { label: "Articles", href: "/admin/articles" },
-  { label: "HCX Agent", href: "/admin/agent" },
-  { label: "Categories", href: "/admin/categories" },
-  { label: "Cyber Labs", href: "/admin/labs" },
-  { label: "Tutorials", href: "/admin/tutorials" },
-  { label: "Subscribers", href: "/admin/subscribers" },
-  { label: "Email Preview", href: "/admin/email-preview" },
-  { label: "Messages", href: "/admin/messages" },
-  { label: "Settings", href: "/admin/settings" },
+  { label: "Overview", href: "/admin", group: "Workspace" },
+  { label: "Analytics", href: "/admin/analytics", group: "Workspace" },
+  { label: "Articles", href: "/admin/articles", group: "Content" },
+  { label: "HCX Agent", href: "/admin/agent", group: "Workspace" },
+  { label: "Categories", href: "/admin/categories", group: "Content" },
+  { label: "Cyber Labs", href: "/admin/labs", group: "Content" },
+  { label: "Tutorials", href: "/admin/tutorials", group: "Content" },
+  { label: "Subscribers", href: "/admin/subscribers", group: "Audience" },
+  { label: "Email Preview", href: "/admin/email-preview", group: "Audience" },
+  { label: "Messages", href: "/admin/messages", group: "Audience" },
+  { label: "Settings", href: "/admin/settings", group: "System" },
 ];
+
+export const adminNavGroups = ["Workspace", "Content", "Audience", "System"] as const;
 
 export function isAdminNavActive(pathname: string, href: string): boolean {
   if (href === "/admin") {

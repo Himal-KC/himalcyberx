@@ -85,12 +85,14 @@ function mapCategoryRow(row: {
  * Loads full admin-visible content inventory (draft + published).
  * Must only be called from authenticated admin server contexts.
  */
-export async function loadSiteContentInventory(): Promise<SiteContentInventory> {
+export async function loadSiteContentInventory(
+  client?: Parameters<typeof getAdminArticles>[0],
+): Promise<SiteContentInventory> {
   const [articles, tutorials, labs, categories] = await Promise.all([
-    getAdminArticles(),
-    getAdminTutorials(),
-    getAdminLabs(),
-    getAdminCategories(),
+    getAdminArticles(client),
+    getAdminTutorials(client),
+    getAdminLabs(client),
+    getAdminCategories(client),
   ]);
 
   return {

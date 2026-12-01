@@ -41,7 +41,7 @@ export function EmailPreviewGallery({ items }: EmailPreviewGalleryProps) {
           <span className="font-medium text-hcx-text">{activeItem.subject}</span>
         </p>
 
-        <div className="mt-4 overflow-hidden rounded-lg border border-hcx-border bg-[#070b14]">
+        <div className="mt-4 overflow-hidden rounded-lg border border-hcx-border bg-[#0B0A16]">
           <iframe
             title={`${activeItem.label} email preview`}
             srcDoc={activeItem.html}

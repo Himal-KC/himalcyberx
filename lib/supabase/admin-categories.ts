@@ -15,8 +15,10 @@ function mapCategoryRows(
   }));
 }
 
-export async function getAdminCategories(): Promise<Category[]> {
-  const supabase = await createClient();
+export async function getAdminCategories(
+  client?: Awaited<ReturnType<typeof createClient>>,
+): Promise<Category[]> {
+  const supabase = client ?? (await createClient());
   const { data, error } = await supabase
     .from("categories")
     .select("*")

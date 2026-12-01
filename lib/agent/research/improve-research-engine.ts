@@ -132,7 +132,7 @@ export async function runAgentResearchImprovement(input: {
     gapSearch.sources,
   );
 
-  const inventory = await loadSiteContentInventory();
+  const inventory = await loadSiteContentInventory(input.supabase);
   const awareness = analyzeContentAwareness({
     contentType: run.content_type,
     topic: run.topic,

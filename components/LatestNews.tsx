@@ -32,7 +32,7 @@ export function LatestNews({ featured, latest }: LatestNewsProps) {
             <article className="group lg:col-span-3">
               <Link
                 href={articlePath(featured.slug)}
-                className={`block overflow-hidden rounded-xl border border-hcx-border bg-hcx-card transition-all duration-300 hover:border-hcx-cyan/25 hover:shadow-[0_12px_40px_rgba(0,217,255,0.07)] ${focusRing}`}
+                className={`block overflow-hidden rounded-xl border border-hcx-border bg-hcx-card transition-all duration-300 hover:border-hcx-cyan/25 hover:shadow-[0_12px_40px_rgba(157,140,255,0.07)] ${focusRing}`}
               >
                 <div className="relative">
                   <ArticleFeaturedVisual

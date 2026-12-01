@@ -16,11 +16,11 @@ function isNavActive(pathname: string, href: string) {
 }
 
 const navLinkBase =
-  "relative whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-semibold transition-colors xl:px-2.5 xl:text-sm";
+  "relative whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors 2xl:px-2.5 2xl:text-sm";
 
 const navLinkInactive = `${navLinkBase} text-hcx-text/80 hover:text-hcx-cyan`;
 
-const navLinkActive = `${navLinkBase} text-hcx-cyan after:absolute after:bottom-0 after:left-2 after:right-2 after:h-px after:bg-hcx-cyan after:content-[''] xl:after:left-2.5 xl:after:right-2.5`;
+const navLinkActive = `${navLinkBase} text-hcx-cyan after:absolute after:bottom-0 after:left-2 after:right-2 after:h-px after:bg-hcx-cyan after:content-[''] 2xl:after:left-2.5 2xl:after:right-2.5`;
 
 export function Header() {
   const pathname = usePathname();
@@ -49,7 +49,7 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-50 border-b border-hcx-border/80 bg-hcx-bg/85 backdrop-blur-lg">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
             className={`flex shrink-0 items-center gap-2.5 transition-opacity hover:opacity-90 ${focusRing}`}
@@ -59,14 +59,14 @@ export function Header() {
             <span className="text-[15px] font-bold tracking-tight sm:text-base">
               <span className="text-hcx-text">Himal</span>
               <span className="text-hcx-cyan">Cyber</span>
-              <span className="text-hcx-cyan font-extrabold tracking-wide drop-shadow-[0_0_8px_rgba(0,217,255,0.35)]">
+              <span className="text-hcx-cyan font-extrabold tracking-wide drop-shadow-[0_0_8px_rgba(157,140,255,0.35)]">
                 X
               </span>
             </span>
           </Link>
 
           <nav
-            className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-1"
+            className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 xl:flex 2xl:gap-1"
             aria-label="Main navigation"
           >
             {navLinks.map((link) => (
@@ -96,14 +96,14 @@ export function Header() {
             <HeaderAuthNav variant="desktop" />
 
             <SubscribeButton
-              className={`hidden rounded-md bg-hcx-cyan px-3.5 py-1.5 text-sm font-semibold text-hcx-bg transition-all hover:bg-hcx-cyan/90 hover:shadow-[0_0_16px_rgba(0,217,255,0.2)] sm:inline-flex ${focusRing}`}
+              className={`hidden rounded-full bg-hcx-cyan px-4 py-1.5 text-sm font-semibold text-hcx-bg transition-all hover:bg-white hover:shadow-[0_6px_24px_-6px_rgba(157,140,255,0.6)] sm:inline-flex ${focusRing}`}
             >
               Subscribe
             </SubscribeButton>
 
             <button
               type="button"
-              className={`${iconButtonClass} text-hcx-text-secondary transition-colors hover:bg-hcx-card/80 hover:text-hcx-cyan lg:hidden`}
+              className={`${iconButtonClass} text-hcx-text-secondary transition-colors hover:bg-hcx-card/80 hover:text-hcx-cyan xl:hidden`}
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileOpen}
               aria-controls="mobile-navigation"
@@ -117,7 +117,7 @@ export function Header() {
         {mobileOpen && (
           <nav
             id="mobile-navigation"
-            className="border-t border-hcx-border/80 bg-hcx-bg-secondary/95 px-4 py-3 backdrop-blur-lg lg:hidden"
+            className="border-t border-hcx-border/80 bg-hcx-bg-secondary/95 px-4 py-3 backdrop-blur-lg xl:hidden"
             aria-label="Mobile navigation"
           >
             <ul className="flex flex-col gap-0.5">

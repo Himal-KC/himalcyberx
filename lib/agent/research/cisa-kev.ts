@@ -130,3 +130,18 @@ export async function lookupKevEntry(cveId: string): Promise<KevLookupResult> {
 
   return { status: "found", entry };
 }
+
+/**
+ * Most recently added KEV entries, newest first.
+ * Returns null when the CISA feed is unavailable.
+ */
+export async function listRecentKevEntries(limit = 30): Promise<KevEntry[] | null> {
+  const entries = await loadKevEntries();
+  if (!entries) {
+    return null;
+  }
+
+  return Array.from(entries.values())
+    .sort((left, right) => right.dateAdded.localeCompare(left.dateAdded))
+    .slice(0, Math.max(1, limit));
+}
