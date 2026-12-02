@@ -54,9 +54,15 @@ export async function insertAgentReview(
   supabase: AdminSupabase,
   payload: AgentReviewInsert,
 ): Promise<{ data: AgentReviewRow | null; error: string | null }> {
+  // One review per (run, draft fingerprint). When an older review for the
+  // same draft is superseded (e.g. after review-rule updates), replace it and
+  // refresh created_at so it counts as current.
   const { data, error } = await supabase
     .from("agent_reviews")
-    .insert(payload)
+    .upsert(
+      { ...payload, created_at: new Date().toISOString() },
+      { onConflict: "agent_run_id,draft_fingerprint" },
+    )
     .select("*")
     .single();
 
