@@ -315,17 +315,23 @@ export function isResearchCveMentionSupported(
   );
 }
 
+/** Marks the end of a block element (list item, paragraph, heading, cell). */
+const BLOCK_BREAK = "\u2029";
+
 function stripHtml(text: string): string {
   return text
+    // Each list item / paragraph / heading is its own statement, even without
+    // a full stop (e.g. "Product: Drupal Core" followed by "Severity: ...").
+    .replace(/<\/(?:li|p|h[1-6]|td|th|dt|dd|div|blockquote)>|<br\s*\/?>/gi, ` ${BLOCK_BREAK} `)
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
-    .replace(/\s+/g, " ")
+    .replace(/[^\S\u2029]+/g, " ")
     .trim();
 }
 
 function splitSentences(text: string): string[] {
   return text
-    .split(/(?<=[.!?])\s+/)
+    .split(new RegExp(`(?<=[.!?])\\s+|\\s*${BLOCK_BREAK}\\s*`))
     .map((sentence) => sentence.trim())
     .filter(Boolean);
 }

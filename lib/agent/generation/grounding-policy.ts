@@ -36,7 +36,7 @@ Structure for ARTICLES (news and analysis):
 5. Optional short outlook/bottom line (2-3 sentences, no repetition of earlier points).
 Sources and Key Takeaways sections are added as usual.
 
-Structure for TUTORIALS and LABS: practical and hands-on. Clear prerequisites, numbered steps, exact commands or filters in code blocks, example output clearly labelled as example output, what each step shows, common mistakes, and how to verify success. Educational, defensive, legal, and limited to authorised lab environments. No unauthorized intrusion workflows or instructions targeting real third-party systems.
+Structure for TUTORIALS and LABS: practical and hands-on. Keep the focus on the technique; do not add claims about real-world incidents, attack prevalence, statistics or specific CVEs unless the evidence supports them. Clear prerequisites, numbered steps, exact commands or filters in code blocks, example output clearly labelled as example output, what each step shows, common mistakes, and how to verify success. Educational, defensive, legal, and limited to authorised lab environments. No unauthorized intrusion workflows or instructions targeting real third-party systems.
 
 Writing rules:
 - Specific beats generic: prefer dates, names, versions, numbers and real examples supported by evidence over abstract statements.
