@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AdminHero, AdminStatGrid, adminPrimaryButton, adminSecondaryButton } from "@/components/admin/ui/AdminUi";
+import { averageScore, countSince, weeklyCounts } from "@/lib/admin/trends";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AdminFlashBanner } from "@/components/admin/AdminFlashBanner";
@@ -10,7 +12,6 @@ import {
   parseArticleListFilters,
 } from "@/lib/admin/article-list";
 import { getAdminArticles, getAdminCategories } from "@/lib/supabase/admin-articles";
-import { focusRing } from "@/lib/page-data";
 
 export const metadata: Metadata = {
   title: "Articles | HCX Admin",
@@ -34,22 +35,54 @@ export default async function AdminArticlesPage({
 
   return (
     <div>
-      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="hcx-eyebrow">
-            Content
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-hcx-text">
-            ARTICLES
-          </h1>
-        </div>
-        <Link
-          href="/admin/articles/new"
-          className={`inline-flex items-center rounded-lg bg-hcx-cyan px-4 py-2.5 text-sm font-semibold text-hcx-bg transition-opacity hover:opacity-90 ${focusRing}`}
-        >
-          + New Article
-        </Link>
-      </div>
+      <AdminHero
+        eyebrow="Content"
+        title="Articles"
+        accent="newsroom."
+        description="News, analysis and advisories. Auto-published pieces appear here too."
+        actions={
+          <>
+            <Link href="/articles" target="_blank" className={adminSecondaryButton}>
+              View on site ↗
+            </Link>
+            <Link href="/admin/articles/new" className={adminPrimaryButton}>
+              + New article
+            </Link>
+          </>
+        }
+      />
+
+      <AdminStatGrid
+        stats={[
+          {
+            label: "Published",
+            value: articles.filter((article) => article.status === "published").length,
+            note: `${countSince(articles.map((article) => article.published_at), 30)} in the last 30 days`,
+            spark: weeklyCounts(articles.map((article) => article.published_at)),
+            href: "/admin/articles?status=published",
+            highlight: true,
+          },
+          {
+            label: "Drafts",
+            value: articles.filter((article) => article.status === "draft").length,
+            note: "Waiting to be finished",
+            href: "/admin/articles?status=draft",
+          },
+          {
+            label: "Auto-published",
+            value: articles.filter((article) => article.ai_generated && article.status === "published").length,
+            note: "Written by the auto-publisher",
+            spark: weeklyCounts(articles.filter((article) => article.ai_generated).map((article) => article.published_at)),
+            color: "#4FE3C1",
+          },
+          {
+            label: "Avg quality",
+            value: averageScore(articles.map((article) => article.quality_score)) ?? "—",
+            note: "Fact-check score",
+            color: "#ffb020",
+          },
+        ]}
+      />
 
       {params.success && typeof params.success === "string" ? (
         <AdminFlashBanner type={params.success} />

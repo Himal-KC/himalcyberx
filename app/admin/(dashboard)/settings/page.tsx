@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminHero } from "@/components/admin/ui/AdminUi";
 import { SettingsForm } from "@/components/admin/settings/SettingsForm";
 import { getAdminSiteSettings } from "@/lib/settings/site-settings";
 
@@ -12,17 +13,12 @@ export default async function AdminSettingsPage() {
 
   return (
     <div>
-      <div className="mb-8">
-        <p className="hcx-eyebrow">
-          Configuration
-        </p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-hcx-text">
-          SETTINGS
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-hcx-text-secondary">
-          Manage HimalCyberX global website configuration.
-        </p>
-      </div>
+      <AdminHero
+        eyebrow="Configuration"
+        title="Settings"
+        accent="control room."
+        description="Site name, contact details, social links and other global settings."
+      />
 
       <SettingsForm settings={settings} />
     </div>

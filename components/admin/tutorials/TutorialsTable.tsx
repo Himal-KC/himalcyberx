@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminThumb } from "@/components/admin/ui/AdminThumb";
 import type { Tutorial } from "@/lib/supabase/types";
 import { tutorialPath } from "@/lib/supabase/public-tutorials";
 import { DeleteTutorialButton } from "@/components/admin/tutorials/DeleteTutorialButton";
@@ -113,10 +114,15 @@ export function TutorialsTable({
             {tutorials.map((tutorial) => (
               <tr key={tutorial.id} className="align-top">
                 <td className="px-4 py-4">
-                  <p className="font-medium text-hcx-text">{tutorial.title}</p>
-                  <p className="mt-1 font-mono text-xs text-hcx-text-secondary">
-                    /{tutorial.slug}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <AdminThumb src={tutorial.featured_image} alt={tutorial.featured_image_alt} title={tutorial.title} />
+                    <div className="min-w-0">
+                      <p className="font-medium text-hcx-text">{tutorial.title}</p>
+                      <p className="mt-1 font-mono text-xs text-hcx-text-secondary">
+                        /{tutorial.slug}
+                      </p>
+                    </div>
+                  </div>
                 </td>
                 <td className="px-4 py-4 text-hcx-text-secondary">
                   {tutorial.category || "—"}
@@ -149,11 +155,14 @@ export function TutorialsTable({
             className="rounded-xl border border-hcx-border bg-hcx-card p-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
+              <div className="flex min-w-0 items-start gap-3">
+                <AdminThumb src={tutorial.featured_image} alt={tutorial.featured_image_alt} title={tutorial.title} />
+                <div className="min-w-0">
                 <p className="font-medium text-hcx-text">{tutorial.title}</p>
                 <p className="mt-1 font-mono text-xs text-hcx-text-secondary">
                   /{tutorial.slug}
                 </p>
+              </div>
               </div>
               <TutorialStatusBadge status={tutorial.status} />
             </div>

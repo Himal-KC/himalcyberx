@@ -1,6 +1,7 @@
 import { AnalyticsAverageEngagement } from "@/components/admin/analytics/AnalyticsAverageEngagement";
 import { AnalyticsBreakdown } from "@/components/admin/analytics/AnalyticsBreakdown";
-import { AnalyticsKpiGrid } from "@/components/admin/analytics/AnalyticsKpiGrid";
+import { ViewsTrendChart } from "@/components/admin/dashboard/ViewsTrendChart";
+import { AdminHero, AdminStatGrid, adminCard } from "@/components/admin/ui/AdminUi";
 import { AnalyticsRecentContentPerformance } from "@/components/admin/analytics/AnalyticsRecentContentPerformance";
 import { AnalyticsShareEngagement } from "@/components/admin/analytics/AnalyticsShareEngagement";
 import { AnalyticsTopContent } from "@/components/admin/analytics/AnalyticsTopContent";
@@ -11,6 +12,10 @@ import type { AdminAnalyticsLoadResult } from "@/lib/analytics/ga4-types";
 
 interface AnalyticsDashboardProps {
   result: AdminAnalyticsLoadResult;
+}
+
+function sortedDaily<T extends { date: string }>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 function formatFetchedAt(iso: string): string {
@@ -30,18 +35,12 @@ export function AnalyticsDashboard({ result }: AnalyticsDashboardProps) {
 
   return (
     <div className="space-y-6">
-      <header className="mb-2">
-        <p className="font-tech text-xs font-semibold uppercase tracking-[0.15em] text-hcx-cyan">
-          Analytics
-        </p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-hcx-text">
-          HCX ANALYTICS DASHBOARD
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-hcx-text-secondary">
-          Public site usage from Google Analytics 4. Admin and agent workflows are
-          not included in these metrics.
-        </p>
-      </header>
+      <AdminHero
+        eyebrow="Audience"
+        title="Analytics"
+        accent="pulse."
+        description="Public site usage from Google Analytics 4. Admin and agent activity are not counted."
+      />
 
       <p
         className="rounded-lg border border-hcx-cyan/20 bg-hcx-cyan/5 px-4 py-3 text-sm text-hcx-text-secondary"
@@ -61,8 +60,45 @@ export function AnalyticsDashboard({ result }: AnalyticsDashboardProps) {
 
       {unavailable ? null : (
         <>
-          <AnalyticsKpiGrid kpis={result.data.kpis} />
-          <AnalyticsViewsOverTime daily={result.data.viewsOverTime} />
+          <AdminStatGrid
+            stats={[
+              {
+                label: "Views · 30 days",
+                value: result.data.kpis.viewsLast30Days.toLocaleString("en-AU"),
+                note: "Page views",
+                spark: sortedDaily(result.data.viewsOverTime).map((row) => row.views),
+                highlight: true,
+              },
+              {
+                label: "Views · 7 days",
+                value: result.data.kpis.viewsLast7Days.toLocaleString("en-AU"),
+                note: "Page views",
+                spark: sortedDaily(result.data.viewsOverTime).slice(-7).map((row) => row.views),
+              },
+              {
+                label: "Views today",
+                value: result.data.kpis.viewsToday.toLocaleString("en-AU"),
+                note: "Since midnight",
+                color: "#4FE3C1",
+              },
+              {
+                label: "Active readers · 7 days",
+                value: result.data.kpis.activeUsersLast7Days.toLocaleString("en-AU"),
+                note: "Unique users",
+                color: "#ffb020",
+              },
+            ]}
+          />
+
+          <section className={`${adminCard} p-5`} aria-label="Views over time">
+            <h2 className="text-sm font-semibold text-hcx-text">Views over time</h2>
+            <p className="mt-0.5 text-xs text-hcx-text-secondary">Daily page views · tap or hover for a day</p>
+            {result.data.viewsOverTime.length >= 2 ? (
+              <ViewsTrendChart series={sortedDaily(result.data.viewsOverTime)} />
+            ) : (
+              <AnalyticsViewsOverTime daily={result.data.viewsOverTime} />
+            )}
+          </section>
 
           <div className="grid gap-6 xl:grid-cols-2">
             <AnalyticsTopContent rows={result.data.topContent} />

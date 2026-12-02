@@ -9,7 +9,7 @@ import {
   updateCategory,
 } from "@/lib/actions/categories";
 import type { AdminCategoryRow } from "@/lib/supabase/admin-categories";
-import { focusRing } from "@/lib/page-data";
+import { AdminHero, adminPrimaryButton } from "@/components/admin/ui/AdminUi";
 
 interface CategoriesManagerProps {
   categories: AdminCategoryRow[];
@@ -33,26 +33,17 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="font-tech text-xs font-semibold uppercase tracking-[0.15em] text-hcx-cyan">
-            Content
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-hcx-text">
-            CATEGORIES
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-hcx-text-secondary">
-            Organize HimalCyberX cybersecurity content.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className={`inline-flex items-center rounded-lg bg-hcx-cyan px-4 py-2.5 text-sm font-semibold text-hcx-bg transition-opacity hover:opacity-90 ${focusRing}`}
-        >
-          + New Category
-        </button>
-      </div>
+      <AdminHero
+        eyebrow="Content"
+        title="Categories"
+        accent="map."
+        description="Topics that organise articles across the site."
+        actions={
+          <button type="button" onClick={() => setCreateOpen(true)} className={adminPrimaryButton}>
+            + New category
+          </button>
+        }
+      />
 
       <CategoriesTable
         categories={categories}

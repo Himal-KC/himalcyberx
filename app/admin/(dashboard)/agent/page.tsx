@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminHero } from "@/components/admin/ui/AdminUi";
 import { unstable_noStore as noStore } from "next/cache";
 import { redirect } from "next/navigation";
 import { AgentCapabilitiesStatusStrip } from "@/components/admin/agent/AgentCapabilitiesStatusStrip";
@@ -60,18 +61,12 @@ export default async function AdminAgentPage({
 
   return (
     <div>
-      <div className="mb-8">
-        <p className="hcx-eyebrow">
-          Content Automation
-        </p>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight text-hcx-text">
-            HCX Content Agent
-          </h1>
-          <span className="inline-flex items-center rounded-full border border-hcx-cyan/30 bg-hcx-cyan/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-hcx-cyan">
-            Phase 5 — Fact-check Review
-          </span>
-        </div>
+      <AdminHero
+        eyebrow="Content automation"
+        title="HCX Content Agent"
+        accent="studio."
+        description="Research, write, fact-check and prepare a single piece by hand. The daily auto-publisher runs on its own; use this for one-off pieces."
+      />
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-hcx-text-secondary">
           Research, create, verify and prepare high-quality cybersecurity
           content for HimalCyberX. Choose a content type and analyze how your

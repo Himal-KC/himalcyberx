@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AdminHero, AdminStatGrid, adminPrimaryButton, adminSecondaryButton } from "@/components/admin/ui/AdminUi";
+import { averageScore, countSince, weeklyCounts } from "@/lib/admin/trends";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TutorialsListFilters } from "@/components/admin/tutorials/TutorialsListFilters";
@@ -10,7 +12,6 @@ import {
   tutorialListFiltersAreActive,
 } from "@/lib/admin/tutorial-list";
 import { getAdminTutorials } from "@/lib/supabase/admin-tutorials";
-import { focusRing } from "@/lib/page-data";
 
 export const metadata: Metadata = {
   title: "Tutorials | HCX Admin",
@@ -32,25 +33,52 @@ export default async function AdminTutorialsPage({
 
   return (
     <div>
-      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="hcx-eyebrow">
-            Learning
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-hcx-text">
-            TUTORIALS
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-hcx-text-secondary">
-            Create and manage practical cybersecurity tutorials.
-          </p>
-        </div>
-        <Link
-          href="/admin/tutorials/new"
-          className={`inline-flex items-center rounded-lg bg-hcx-cyan px-4 py-2.5 text-sm font-semibold text-hcx-bg transition-opacity hover:opacity-90 ${focusRing}`}
-        >
-          + New Tutorial
-        </Link>
-      </div>
+      <AdminHero
+        eyebrow="Learning"
+        title="Tutorials"
+        accent="guides."
+        description="Step-by-step practical guides for defenders and students."
+        actions={
+          <>
+            <Link href="/tutorials" target="_blank" className={adminSecondaryButton}>
+              View on site ↗
+            </Link>
+            <Link href="/admin/tutorials/new" className={adminPrimaryButton}>
+              + New tutorial
+            </Link>
+          </>
+        }
+      />
+
+      <AdminStatGrid
+        stats={[
+          {
+            label: "Published",
+            value: tutorials.filter((item) => item.status === "published").length,
+            note: `${countSince(tutorials.map((item) => item.published_at), 30)} in the last 30 days`,
+            spark: weeklyCounts(tutorials.map((item) => item.published_at)),
+            highlight: true,
+          },
+          {
+            label: "Drafts",
+            value: tutorials.filter((item) => item.status === "draft").length,
+            note: "Waiting to be finished",
+          },
+          {
+            label: "Auto-published",
+            value: tutorials.filter((item) => item.ai_generated && item.status === "published").length,
+            note: "Written by the auto-publisher",
+            spark: weeklyCounts(tutorials.filter((item) => item.ai_generated).map((item) => item.published_at)),
+            color: "#4FE3C1",
+          },
+          {
+            label: "Avg quality",
+            value: averageScore(tutorials.map((item) => item.quality_score)) ?? "—",
+            note: "Fact-check score",
+            color: "#ffb020",
+          },
+        ]}
+      />
 
       <div className="mb-6">
         <Suspense fallback={null}>
