@@ -15,7 +15,8 @@ export function getOpenAiClient(): OpenAI {
     throw new Error("OPENAI_NOT_CONFIGURED");
   }
 
-  client = new OpenAI({ apiKey });
+  // Fail fast enough to report the error before Vercel's 300s function limit.
+  client = new OpenAI({ apiKey, timeout: 240_000, maxRetries: 1 });
   return client;
 }
 

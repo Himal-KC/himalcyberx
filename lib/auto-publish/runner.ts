@@ -111,8 +111,14 @@ const MAX_RESEARCH_IMPROVEMENTS = 2;
 const MAX_REVISIONS = 2;
 const MAX_TOPIC_SWAPS = 2;
 const LOCK_MINUTES = 6;
-/** Only start another step while under this budget, so one long step still fits in 300s. */
-const TICK_BUDGET_MS = 60_000;
+/**
+ * Only start another round of steps while under this budget. Heavy steps
+ * (research, writing, review, image) take far longer than this, so a tick
+ * never chains two heavy steps and stays inside Vercel's 300s limit.
+ */
+const TICK_BUDGET_MS = 15_000;
+/** Jobs advanced in parallel per round (one per content type). */
+const PARALLEL_JOBS = 3;
 const DUPLICATE_SIMILARITY = 0.55;
 
 /* -------------------------------------------------------------------------- */
@@ -290,7 +296,7 @@ async function claimNextJob(
   const nowIso = new Date().toISOString();
   const { data: candidates } = await service
     .from(JOBS_TABLE)
-    .select("id")
+    .select("id, attempts, step")
     .eq("run_date", date)
     .in("status", ["pending", "running"])
     .or(`locked_until.is.null,locked_until.lt."${nowIso}"`)
@@ -301,7 +307,12 @@ async function claimNextJob(
     const lockUntil = new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString();
     const { data: claimed } = await service
       .from(JOBS_TABLE)
-      .update({ locked_until: lockUntil, status: "running" })
+      .update({
+        locked_until: lockUntil,
+        status: "running",
+        // Counted before the step runs so a run killed by the 300s limit still counts.
+        attempts: (candidate.attempts ?? 0) + 1,
+      })
       .eq("id", candidate.id)
       .or(`locked_until.is.null,locked_until.lt."${nowIso}"`)
       .select("*")
@@ -332,7 +343,7 @@ async function saveJob(
     message: trimMessage(result.message),
   };
 
-  const attempts = result.retry ? job.attempts + 1 : 0;
+  const attempts = result.retry ? job.attempts : 0;
   let next = result.next;
   let status: AutoPublishStatus = result.status ?? (next === "done" ? "needs_review" : "running");
   let lastError: string | null = result.retry || status === "failed" || status === "needs_review"
@@ -518,7 +529,7 @@ async function runStep(
         forceRegenerate: false,
       });
       if (!outcome.ok) {
-        if (job.attempts + 1 >= MAX_STEP_ATTEMPTS) {
+        if (job.attempts >= MAX_STEP_ATTEMPTS) {
           return { next: "readiness", message: `Image failed, continuing: ${outcome.error}` };
         }
         return { next: "image", retry: true, message: outcome.error };
@@ -605,30 +616,52 @@ export async function runAutoPublishTick(): Promise<AutoPublishTickSummary> {
 
   const startedAt = Date.now();
   while (Date.now() - startedAt < TICK_BUDGET_MS) {
-    const job = await claimNextJob(service, date);
-    if (!job) {
+    const jobs: AutoPublishJob[] = [];
+    for (let index = 0; index < PARALLEL_JOBS; index += 1) {
+      const job = await claimNextJob(service, date);
+      if (!job) {
+        break;
+      }
+      jobs.push(job);
+    }
+    if (jobs.length === 0) {
       break;
     }
 
-    const fromStep = job.step;
-    let result: StepResult;
-    try {
-      result = await runStep(service, job, adminUserId);
-    } catch (error) {
-      result = {
-        next: fromStep,
-        retry: true,
-        message: error instanceof Error ? error.message : String(error),
-      };
-    }
+    await Promise.all(
+      jobs.map(async (job) => {
+        const fromStep = job.step;
+        let result: StepResult;
 
-    await saveJob(service, job, result, fromStep);
-    summary.processed.push({
-      jobId: job.id,
-      contentType: job.content_type,
-      step: fromStep,
-      message: trimMessage(result.message),
-    });
+        if (job.attempts > MAX_STEP_ATTEMPTS) {
+          // Earlier runs of this step never reported back: they were cut off
+          // by the hosting time limit. Stop instead of retrying forever.
+          result = {
+            next: "done",
+            status: job.agent_run_id && fromStep !== "research" ? "needs_review" : "failed",
+            message: `Step "${fromStep}" did not finish within the 5-minute hosting limit after ${MAX_STEP_ATTEMPTS} tries.`,
+          };
+        } else {
+          try {
+            result = await runStep(service, job, adminUserId);
+          } catch (error) {
+            result = {
+              next: fromStep,
+              retry: true,
+              message: error instanceof Error ? error.message : String(error),
+            };
+          }
+        }
+
+        await saveJob(service, job, result, fromStep);
+        summary.processed.push({
+          jobId: job.id,
+          contentType: job.content_type,
+          step: fromStep,
+          message: trimMessage(result.message),
+        });
+      }),
+    );
   }
 
   const { count } = await service
