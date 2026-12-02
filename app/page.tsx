@@ -18,7 +18,7 @@ import {
 } from "@/lib/seo/site-structured-data";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Cybersecurity Research, Threat Intelligence & Cyber Labs",
+  title: "HimalCyberX | Cybersecurity News, Threat Intelligence & Cyber Labs",
   description:
     "Independent cybersecurity news, threat intelligence, security research and practical cyber labs from HimalCyberX.",
   path: "/",

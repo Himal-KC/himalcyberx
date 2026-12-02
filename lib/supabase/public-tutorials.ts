@@ -31,6 +31,7 @@ export interface PublicTutorialCard {
 
 export interface PublicTutorialDetail extends PublicTutorialCard {
   id: string;
+  featured_image_alt: string | null;
   updated_at: string | null;
   requirements: string | null;
   introduction: string | null;
@@ -60,6 +61,7 @@ function mapPublicTutorialDetail(row: Tutorial): PublicTutorialDetail {
   return {
     ...mapPublicTutorialCard(row),
     id: row.id,
+    featured_image_alt: row.featured_image_alt ?? null,
     updated_at: row.updated_at ?? null,
     requirements: row.requirements,
     introduction: row.introduction,

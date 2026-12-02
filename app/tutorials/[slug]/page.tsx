@@ -192,7 +192,11 @@ export default async function TutorialDetailPage({ params }: TutorialPageProps) 
             <ArticleFeaturedVisual
               featured_image={tutorial.featured_image}
               title={tutorial.title}
+              imageAlt={tutorial.featured_image_alt}
               pattern="grid"
+              className="aspect-video h-auto"
+              sizes="(min-width: 1024px) 768px, 100vw"
+              priority
             />
           </div>
 

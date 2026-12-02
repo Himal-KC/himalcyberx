@@ -1,3 +1,4 @@
+import { addHeadingAnchors } from "@/lib/content/heading-anchors";
 import { PlainTextContent } from "@/components/content/PlainTextContent";
 import { RichContentView } from "@/components/content/RichContentView";
 import { canonicalizeRichContentForStorage } from "@/lib/content/canonical-html-core";
@@ -28,5 +29,5 @@ export function RichContentRenderer({
     return null;
   }
 
-  return <RichContentView html={canonical} />;
+  return <RichContentView html={addHeadingAnchors(canonical).html} />;
 }

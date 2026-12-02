@@ -28,6 +28,12 @@ export function buildOrganizationStructuredData(): Record<string, unknown> {
     "@id": organizationId(siteUrl),
     name: ORGANIZATION_NAME,
     url: homepageUrl(siteUrl),
+    logo: {
+      "@type": "ImageObject",
+      url: `${siteUrl}/brand/hcx-email-logo.png`,
+    },
+    description:
+      "Independent cybersecurity news, threat intelligence, vulnerability analysis and hands-on cyber labs.",
   };
 }
 

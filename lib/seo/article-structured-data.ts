@@ -1,6 +1,9 @@
 import { articlePath } from "@/lib/articles";
 import { toAbsoluteUrl } from "@/lib/seo/json-ld";
-import { buildOrganizationPublisherReference } from "@/lib/seo/structured-data-helpers";
+import {
+  buildOrganizationPublisherReference,
+  isOrganizationByline,
+} from "@/lib/seo/structured-data-helpers";
 import { getSiteUrl } from "@/lib/seo/site-url";
 import type { PublicArticleCard } from "@/lib/supabase/public-articles";
 
@@ -20,7 +23,7 @@ export function buildArticleStructuredData(
     datePublished: article.publishedAtIso,
     dateModified,
     author: {
-      "@type": "Person",
+      "@type": isOrganizationByline(article.author) ? "Organization" : "Person",
       name: article.author,
       url: toAbsoluteUrl("/about", siteUrl),
     },
