@@ -285,7 +285,10 @@ export function MessagesManager({ messages, replies }: MessagesManagerProps) {
                 {filteredMessages.map((message) => (
                   <tr key={message.id} className="align-top">
                     <td className="px-4 py-4 font-medium text-hcx-text">
-                      {message.name}
+                      <span className="flex items-center gap-2.5">
+                        <SenderAvatar name={message.name} unread={message.status === "new"} />
+                        {message.name}
+                      </span>
                     </td>
                     <td className="px-4 py-4 break-all text-hcx-text-secondary">
                       {message.email}
@@ -321,11 +324,14 @@ export function MessagesManager({ messages, replies }: MessagesManagerProps) {
                 className="rounded-xl border border-hcx-border bg-hcx-card p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-medium text-hcx-text">{message.name}</p>
-                    <p className="mt-1 break-all text-xs text-hcx-text-secondary">
-                      {message.email}
-                    </p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <SenderAvatar name={message.name} unread={message.status === "new"} />
+                    <div className="min-w-0">
+                      <p className="font-medium text-hcx-text">{message.name}</p>
+                      <p className="mt-1 break-all text-xs text-hcx-text-secondary">
+                        {message.email}
+                      </p>
+                    </div>
                   </div>
                   <MessageStatusBadge status={message.status} />
                 </div>
@@ -360,5 +366,24 @@ export function MessagesManager({ messages, replies }: MessagesManagerProps) {
         />
       ) : null}
     </div>
+  );
+}
+
+const AVATAR_COLORS = ["#9D8CFF", "#4FE3C1", "#ffb020", "#ff7aa8", "#7dd3fc"];
+
+function SenderAvatar({ name, unread }: { name: string; unread: boolean }) {
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join("") || "?";
+  const color = AVATAR_COLORS[[...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % AVATAR_COLORS.length];
+  return (
+    <span className="relative inline-grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-semibold text-hcx-bg" style={{ background: color }} aria-hidden="true">
+      {initials}
+      {unread ? <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-hcx-card bg-hcx-cyan" /> : null}
+    </span>
   );
 }

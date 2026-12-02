@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { AdminHero, AdminStatGrid } from "@/components/admin/ui/AdminUi";
+import { countSince, weeklyCounts } from "@/lib/admin/trends";
 import { Suspense } from "react";
 import { SubscribersListFilters } from "@/components/admin/subscribers/SubscribersListFilters";
 import { SubscribersTable } from "@/components/admin/subscribers/SubscribersTable";
@@ -32,17 +34,42 @@ export default async function AdminSubscribersPage({
 
   return (
     <div>
-      <div className="mb-8">
-        <p className="hcx-eyebrow">
-          Audience
-        </p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-hcx-text">
-          SUBSCRIBERS
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-hcx-text-secondary">
-          Review newsletter subscribers and manage subscription status.
-        </p>
-      </div>
+      <AdminHero
+        eyebrow="Audience"
+        title="Subscribers"
+        accent="community."
+        description="Newsletter readers, where they signed up, and their subscription status."
+      />
+
+      <AdminStatGrid
+        stats={[
+          {
+            label: "Active subscribers",
+            value: stats.active,
+            note: `${countSince(subscribers.map((subscriber) => subscriber.subscribed_at), 30)} joined in the last 30 days`,
+            spark: weeklyCounts(subscribers.map((subscriber) => subscriber.subscribed_at)),
+            highlight: true,
+          },
+          {
+            label: "New this week",
+            value: countSince(subscribers.map((subscriber) => subscriber.subscribed_at), 7),
+            note: "Last 7 days",
+            spark: weeklyCounts(subscribers.map((subscriber) => subscriber.subscribed_at)),
+            color: "#4FE3C1",
+          },
+          {
+            label: "Unsubscribed",
+            value: stats.unsubscribed,
+            note: `${countSince(subscribers.map((subscriber) => subscriber.unsubscribed_at), 30)} in the last 30 days`,
+            color: "#ff3b5c",
+          },
+          {
+            label: "Retention",
+            value: stats.total > 0 ? `${Math.round((stats.active / stats.total) * 100)}%` : "—",
+            note: "Still subscribed",
+          },
+        ]}
+      />
 
       <div className="mb-6">
         <Suspense fallback={null}>

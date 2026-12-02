@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminThumb } from "@/components/admin/ui/AdminThumb";
 import type { AdminArticleRow } from "@/lib/supabase/types";
 import { articlePath } from "@/lib/articles";
 import { isArticlePubliclyAvailable } from "@/lib/articles/publishing";
@@ -119,10 +120,15 @@ export function ArticlesTable({
             {articles.map((article) => (
               <tr key={article.id} className="align-top">
                 <td className="px-4 py-4">
-                  <p className="font-medium text-hcx-text">{article.title}</p>
-                  <p className="mt-1 font-mono text-xs text-hcx-text-secondary">
-                    /{article.slug}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <AdminThumb src={article.featured_image} alt={article.featured_image_alt} title={article.title} />
+                    <div className="min-w-0">
+                      <p className="font-medium text-hcx-text">{article.title}</p>
+                      <p className="mt-1 font-mono text-xs text-hcx-text-secondary">
+                        /{article.slug}
+                      </p>
+                    </div>
+                  </div>
                 </td>
                 <td className="px-4 py-4">
                   <ArticleStatusBadge
@@ -158,11 +164,14 @@ export function ArticlesTable({
             className="rounded-xl border border-hcx-border bg-hcx-card p-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
+              <div className="flex min-w-0 items-start gap-3">
+                <AdminThumb src={article.featured_image} alt={article.featured_image_alt} title={article.title} />
+                <div className="min-w-0">
                 <p className="font-medium text-hcx-text">{article.title}</p>
                 <p className="mt-1 font-mono text-xs text-hcx-text-secondary">
                   /{article.slug}
                 </p>
+              </div>
               </div>
               <ArticleStatusBadge
                 status={article.status}
