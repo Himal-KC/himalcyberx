@@ -1,0 +1,7 @@
+# HimalCyberX vulnerability disclosure
+# Found a security issue on himalcyberx.com? Please report it privately.
+Contact: https://himalcyberx.com/contact
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://himalcyberx.com/.well-known/security.txt
+Policy: https://himalcyberx.com/disclaimer

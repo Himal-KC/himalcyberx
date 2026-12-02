@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PageShell } from "@/components/layout/PageShell";
 import { Breadcrumb } from "@/components/layout/Breadcrumb";
+import { ArticleOutline } from "@/components/articles/ArticleOutline";
 import { ArticleFeaturedVisual } from "@/components/articles/ArticleFeaturedVisual";
 import { ArticleContentRenderer } from "@/components/articles/ArticleContentRenderer";
 import { ArticleShare } from "@/components/articles/ArticleShare";
@@ -143,12 +144,18 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               pattern={article.pattern}
               title={article.title}
               imageAlt={article.featured_image_alt}
+              className="aspect-video h-auto"
+              sizes="(min-width: 1024px) 768px, 100vw"
+              priority
             />
           </div>
 
           <div className="mt-10">
             {article.content ? (
-              <ArticleContentRenderer content={article.content} />
+              <>
+                <ArticleOutline content={article.content} />
+                <ArticleContentRenderer content={article.content} />
+              </>
             ) : (
               <p className="text-base leading-relaxed text-hcx-text-secondary">
                 Full article content is not available.

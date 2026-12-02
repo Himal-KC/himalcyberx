@@ -489,3 +489,19 @@ body {
   mix-blend-mode: screen;
   animation: hcx-scan 6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
+
+/* Keep anchored headings clear of the sticky header */
+.article-content h2[id],
+.article-content h3[id] {
+  scroll-margin-top: 6.5rem;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

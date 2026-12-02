@@ -4,6 +4,13 @@ import type { PublicSiteSettings } from "@/lib/settings/site-settings";
 import { toAbsoluteUrl } from "@/lib/seo/json-ld";
 import { getSiteUrl } from "@/lib/seo/site-url";
 
+export const DEFAULT_OG_IMAGE = {
+  url: "/brand/og-default.png",
+  width: 1200,
+  height: 630,
+  alt: "HimalCyberX — Decode the digital threat landscape",
+} as const;
+
 export function buildRootMetadata(settings: PublicSiteSettings): Metadata {
   const siteName = settings.siteName || DEFAULT_SITE_SETTINGS.siteName;
   const defaultTitle =
@@ -21,6 +28,9 @@ export function buildRootMetadata(settings: PublicSiteSettings): Metadata {
       template: `%s | ${siteName}`,
     },
     description,
+    alternates: {
+      types: { "application/rss+xml": `${siteUrl}/feed.xml` },
+    },
     ...(keywords
       ? { keywords: keywords.split(",").map((keyword) => keyword.trim()) }
       : {}),
@@ -31,11 +41,13 @@ export function buildRootMetadata(settings: PublicSiteSettings): Metadata {
       siteName,
       title: defaultTitle,
       description,
+      images: [DEFAULT_OG_IMAGE],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: defaultTitle,
       description,
+      images: [DEFAULT_OG_IMAGE.url],
     },
     robots: {
       index: true,
@@ -64,6 +76,7 @@ export function buildPageMetadata({
       ? {
           alternates: {
             canonical: `${siteUrl}${path}`,
+            types: { "application/rss+xml": `${siteUrl}/feed.xml` },
           },
         }
       : {}),
@@ -71,11 +84,13 @@ export function buildPageMetadata({
       title,
       description,
       ...(path ? { url: `${siteUrl}${path}` } : {}),
+      images: [DEFAULT_OG_IMAGE],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title,
       description,
+      images: [DEFAULT_OG_IMAGE.url],
     },
     ...(noIndex ? { robots: { index: false, follow: false } } : {}),
   };
@@ -97,7 +112,7 @@ export function buildContentMetadata({
   const absoluteImageUrl = toAbsoluteUrl(imageUrl, siteUrl);
   const images = absoluteImageUrl
     ? [{ url: absoluteImageUrl, alt: title }]
-    : undefined;
+    : [DEFAULT_OG_IMAGE];
 
   return {
     title,
@@ -110,13 +125,13 @@ export function buildContentMetadata({
       title,
       description,
       url,
-      ...(images ? { images } : {}),
+      images,
     },
     twitter: {
-      card: absoluteImageUrl ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      ...(absoluteImageUrl ? { images: [absoluteImageUrl] } : {}),
+      images: [absoluteImageUrl ?? DEFAULT_OG_IMAGE.url],
     },
   };
 }
@@ -141,7 +156,7 @@ export function buildTechArticleMetadata({
   const absoluteImageUrl = toAbsoluteUrl(imageUrl, siteUrl);
   const images = absoluteImageUrl
     ? [{ url: absoluteImageUrl, alt: title }]
-    : undefined;
+    : [DEFAULT_OG_IMAGE];
   const authorName = DEFAULT_SITE_SETTINGS.publicAuthorName;
   const modified = modifiedTime || publishedTime || undefined;
 
@@ -159,13 +174,13 @@ export function buildTechArticleMetadata({
       url,
       ...(publishedTime ? { publishedTime } : {}),
       ...(modified ? { modifiedTime: modified } : {}),
-      ...(images ? { images } : {}),
+      images,
     },
     twitter: {
-      card: absoluteImageUrl ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      ...(absoluteImageUrl ? { images: [absoluteImageUrl] } : {}),
+      images: [absoluteImageUrl ?? DEFAULT_OG_IMAGE.url],
     },
   };
 }
@@ -218,7 +233,7 @@ export function buildArticleMetadata({
       url,
       publishedTime,
       modifiedTime: modified,
-      ...(images ? { images } : {}),
+      images,
     },
     twitter: {
       card: absoluteImageUrl ? "summary_large_image" : "summary",

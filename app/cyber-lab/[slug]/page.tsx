@@ -176,7 +176,11 @@ export default async function LabDetailPage({ params }: LabPageProps) {
             <ArticleFeaturedVisual
               featured_image={lab.featured_image}
               title={lab.title}
+              imageAlt={lab.featured_image_alt}
               pattern="circuit"
+              className="aspect-video h-auto"
+              sizes="(min-width: 1024px) 768px, 100vw"
+              priority
             />
           </div>
 

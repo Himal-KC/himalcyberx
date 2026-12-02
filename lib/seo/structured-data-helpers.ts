@@ -17,9 +17,15 @@ export interface TechArticleStructuredDataInput {
   estimatedTime: string | null;
 }
 
+/** Bylines like "HimalCyberX Research" are a team, not a person. */
+export function isOrganizationByline(name: string | null | undefined): boolean {
+  const value = (name ?? "").toLowerCase();
+  return value.includes("himalcyberx") || value.includes("research") || value.includes("team");
+}
+
 export function buildAuthorPerson(siteUrl: string): Record<string, unknown> {
   return {
-    "@type": "Person",
+    "@type": isOrganizationByline(DEFAULT_SITE_SETTINGS.publicAuthorName) ? "Organization" : "Person",
     name: DEFAULT_SITE_SETTINGS.publicAuthorName,
     url: toAbsoluteUrl("/about", siteUrl),
   };
