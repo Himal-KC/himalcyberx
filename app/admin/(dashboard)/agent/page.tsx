@@ -67,12 +67,6 @@ export default async function AdminAgentPage({
         accent="studio."
         description="Research, write, fact-check and prepare a single piece by hand. The daily auto-publisher runs on its own; use this for one-off pieces."
       />
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-hcx-text-secondary">
-          Research, create, verify and prepare high-quality cybersecurity
-          content for HimalCyberX. Choose a content type and analyze how your
-          topic fits the existing site before generation begins.
-        </p>
-      </div>
 
       {capabilitiesSnapshot ? (
         <AgentCapabilitiesStatusStrip snapshot={capabilitiesSnapshot} />
