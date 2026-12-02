@@ -28,6 +28,12 @@ export function buildArticleStructuredData(
       url: toAbsoluteUrl("/about", siteUrl),
     },
     publisher: buildOrganizationPublisherReference(siteUrl),
+    editor: {
+      "@type": "Person",
+      "@id": `${siteUrl}/authors/himal-kc#person`,
+      name: "Himal KC",
+      url: `${siteUrl}/authors/himal-kc`,
+    },
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": canonicalUrl,

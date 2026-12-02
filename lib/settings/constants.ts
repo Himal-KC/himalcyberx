@@ -5,8 +5,8 @@ export const DEFAULT_SITE_SETTINGS = {
   contactEmail: "",
   footerDescription:
     "Independent cybersecurity research, practical learning and threat intelligence.",
-  githubUrl: "",
-  linkedinUrl: "",
+  githubUrl: "https://github.com/Himal-KC",
+  linkedinUrl: "https://www.linkedin.com/in/kchimal",
   xUrl: "",
   seoTitle:
     "HimalCyberX | Cybersecurity Research, Threat Intelligence & Cyber Labs",

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PageShell } from "@/components/layout/PageShell";
 import { Breadcrumb } from "@/components/layout/Breadcrumb";
 import { ArticleFeaturedVisual } from "@/components/articles/ArticleFeaturedVisual";
+import { EditorReviewBox } from "@/components/authors/EditorReviewBox";
 import { DifficultyBadge } from "@/components/cyber-lab/DifficultyBadge";
 import { RichContentRenderer } from "@/components/content/RichContentRenderer";
 import { SaveContentButton } from "@/components/bookmarks/SaveContentButton";
@@ -223,6 +224,7 @@ export default async function TutorialDetailPage({ params }: TutorialPageProps) 
             content={tutorial.security_notes}
             variant="security"
           />
+          <EditorReviewBox />
         </article>
 
         {related.length > 0 ? (

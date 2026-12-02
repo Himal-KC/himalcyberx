@@ -7,6 +7,8 @@ import { ArticleOutline } from "@/components/articles/ArticleOutline";
 import { ArticleFeaturedVisual } from "@/components/articles/ArticleFeaturedVisual";
 import { ArticleContentRenderer } from "@/components/articles/ArticleContentRenderer";
 import { ArticleShare } from "@/components/articles/ArticleShare";
+import { EditorReviewBox } from "@/components/authors/EditorReviewBox";
+import { SITE_EDITOR, authorPath } from "@/lib/authors";
 import { SaveContentButton } from "@/components/bookmarks/SaveContentButton";
 import { RelatedContentSection } from "@/components/related/RelatedContentSection";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -124,6 +126,16 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                   {article.author}
                 </span>
                 <span aria-hidden="true">•</span>
+                <span>
+                  Reviewed by{" "}
+                  <Link
+                    href={authorPath(SITE_EDITOR.slug)}
+                    className={`font-medium text-hcx-text/90 hover:text-hcx-cyan ${focusRing}`}
+                  >
+                    {SITE_EDITOR.name}
+                  </Link>
+                </span>
+                <span aria-hidden="true">•</span>
                 <time dateTime={article.publishedAtIso}>
                   {article.publishedAtFormatted}
                 </time>
@@ -162,6 +174,8 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               </p>
             )}
           </div>
+
+          <EditorReviewBox />
 
           <footer className="mt-12 border-t border-hcx-border pt-8">
             <ArticleShare title={article.title} slug={article.slug} />

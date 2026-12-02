@@ -34,6 +34,12 @@ export function buildOrganizationStructuredData(): Record<string, unknown> {
     },
     description:
       "Independent cybersecurity news, threat intelligence, vulnerability analysis and hands-on cyber labs.",
+    founder: {
+      "@type": "Person",
+      "@id": `${siteUrl}/authors/himal-kc#person`,
+      name: "Himal KC",
+      url: `${siteUrl}/authors/himal-kc`,
+    },
   };
 }
 
