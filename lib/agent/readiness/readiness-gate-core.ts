@@ -463,6 +463,20 @@ function checkReviewAndFactual(input: EvaluateReadinessGateInput): ReadinessIssu
 
   const reviewMateriality = { findings: input.review.findings } as SolReviewOutput;
 
+  // Advisory (non-material) observations should not hold back a draft whose
+  // review passed overall, or whose findings have been accepted for the
+  // current text. Material problems below stay blocking.
+  const advisorySeverity: ReadinessIssue["severity"] =
+    input.review.status === "pass" ||
+    isPhase5HumanAcceptanceCurrentlyValid({
+      acceptance: input.phase5HumanAcceptance,
+      agentRunId: input.review.agentRunId,
+      review: input.review,
+      currentDraftFingerprint: input.currentDraftFingerprint,
+    })
+      ? "info"
+      : "warning";
+
   if (hasMaterialUnsupportedFinding(reviewMateriality)) {
     issues.push(
       issue(
@@ -478,7 +492,7 @@ function checkReviewAndFactual(input: EvaluateReadinessGateInput): ReadinessIssu
       issues.push(
         issue(
           "REVIEW_UNSUPPORTED_CLAIM",
-          "warning",
+          advisorySeverity,
           "factual",
           `Phase 5 recorded an advisory unsupported observation: ${claim}`,
           "Review and resolve or clarify the unsupported observation before publishing.",
@@ -502,7 +516,7 @@ function checkReviewAndFactual(input: EvaluateReadinessGateInput): ReadinessIssu
       issues.push(
         issue(
           "REVIEW_CONFLICTING_CLAIM",
-          "warning",
+          advisorySeverity,
           "factual",
           `Phase 5 recorded an advisory conflicting observation: ${claim}`,
           "Review and resolve the conflicting observation before publishing.",
@@ -516,7 +530,7 @@ function checkReviewAndFactual(input: EvaluateReadinessGateInput): ReadinessIssu
       issues.push(
         issue(
           "SOURCE_TRANSPARENCY_WARNING",
-          "warning",
+          advisorySeverity,
           "source",
           warning,
           "Improve reader-facing source transparency before publishing.",
