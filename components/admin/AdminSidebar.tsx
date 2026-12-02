@@ -31,7 +31,7 @@ export function AdminSidebar({
 
         return (
           <div key={group}>
-            <p className="mb-2 px-3 font-tech text-[10px] font-medium uppercase tracking-[0.18em] text-hcx-text-secondary/60">
+            <p className="mb-2 px-3 font-tech text-[10px] font-medium uppercase tracking-[0.18em] text-white/50">
               {group}
             </p>
             <ul className="space-y-0.5">
@@ -44,29 +44,23 @@ export function AdminSidebar({
                       href={item.href}
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
-                      className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${focusRing} ${
+                      className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${focusRing} ${
                         active
-                          ? "bg-hcx-cyan/[0.12] text-hcx-text"
-                          : "text-hcx-text-secondary hover:bg-white/[0.03] hover:text-hcx-text"
+                          ? "bg-white text-[#2a2070] shadow-[0_8px_20px_-10px_rgba(0,0,0,0.6)]"
+                          : "text-white/75 hover:bg-white/10 hover:text-white"
                       }`}
                     >
-                      {active && (
-                        <span
-                          className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-hcx-cyan"
-                          aria-hidden="true"
-                        />
-                      )}
                       <AdminNavIcon
                         href={item.href}
                         className={`shrink-0 ${
                           active
-                            ? "text-hcx-cyan"
-                            : "text-hcx-text-secondary/70 group-hover:text-hcx-text"
+                            ? "text-[#5b4bd6]"
+                            : "text-white/60 group-hover:text-white"
                         }`}
                       />
                       <span className="flex-1">{item.label}</span>
                       {item.href === "/admin/messages" && newMessageCount > 0 && (
-                        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-hcx-cyan px-1.5 py-0.5 text-[10px] font-bold text-hcx-bg">
+                        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-hcx-red px-1.5 py-0.5 text-[10px] font-bold text-white">
                           {newMessageCount > 99 ? "99+" : newMessageCount}
                         </span>
                       )}

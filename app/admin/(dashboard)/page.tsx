@@ -1,13 +1,26 @@
 import type { Metadata } from "next";
+import {
+  ContentMixCard,
+  DashboardKpiCards,
+  MonthlyGoalCard,
+  PipelineRow,
+  LiveJobCard,
+  PublisherHealthCard,
+  PublishingCalendar,
+  ReadersByCountryCard,
+  TodayAgendaCard,
+  TodayHighlightCard,
+  ViewsTrendCard,
+  WeeklyPublishingChart,
+} from "@/components/admin/dashboard/DashboardBento";
 import { DashboardAutoPublish } from "@/components/admin/dashboard/DashboardAutoPublish";
 import { DashboardEditorialPolish } from "@/components/admin/dashboard/DashboardEditorialPolish";
-import { DashboardContentStatusOverview } from "@/components/admin/dashboard/DashboardContentStatusOverview";
 import { DashboardQuickActions } from "@/components/admin/dashboard/DashboardQuickActions";
 import { DashboardRecentContent } from "@/components/admin/dashboard/DashboardRecentContent";
 import { DashboardRecentMessages } from "@/components/admin/dashboard/DashboardRecentMessages";
 import { DashboardRecentSubscribers } from "@/components/admin/dashboard/DashboardRecentSubscribers";
 import { DashboardScheduledContent } from "@/components/admin/dashboard/DashboardScheduledContent";
-import { DashboardStatsGrid } from "@/components/admin/dashboard/DashboardStatsGrid";
+import { getDashboardInsights } from "@/lib/admin/dashboard-insights";
 import { getAdminDashboardData } from "@/lib/supabase/admin-queries";
 
 export const metadata: Metadata = {
@@ -16,30 +29,55 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminOverviewPage() {
-  const dashboard = await getAdminDashboardData();
+  const [dashboard, insights] = await Promise.all([getAdminDashboardData(), getDashboardInsights()]);
 
   return (
-    <div className="space-y-6">
-      <header className="mb-2">
-        <p className="hcx-eyebrow">
-          Overview
-        </p>
+    <div className="space-y-5">
+      <header>
+        <p className="hcx-eyebrow">Overview</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-hcx-text">
-          Welcome back to{" "}
-          <span className="font-display italic text-hcx-cyan">mission control.</span>
+          Welcome back to <span className="font-display italic text-hcx-cyan">mission control.</span>
         </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-hcx-text-secondary">
-          Manage HimalCyberX content, learning resources and community activity.
-        </p>
       </header>
 
-      <DashboardStatsGrid stats={dashboard.stats} />
+      <DashboardKpiCards insights={insights} subscribers={dashboard.stats.subscribers} />
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <PublisherHealthCard insights={insights} />
+        <TodayHighlightCard insights={insights} />
+        <LiveJobCard insights={insights} />
+        <ReadersByCountryCard insights={insights} />
+      </div>
+
+      <PipelineRow insights={insights} />
+
+      <div className="grid gap-4 xl:grid-cols-12">
+        <div className="xl:col-span-4">
+          <WeeklyPublishingChart insights={insights} />
+        </div>
+        <div className="min-w-0 xl:col-span-5">
+          <PublishingCalendar insights={insights} />
+        </div>
+        <div className="xl:col-span-3">
+          <TodayAgendaCard insights={insights} />
+        </div>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-12">
+        <div className="xl:col-span-6">
+          <ViewsTrendCard insights={insights} />
+        </div>
+        <div className="md:grid md:grid-cols-2 md:gap-4 xl:col-span-6">
+          <MonthlyGoalCard insights={insights} />
+          <div className="mt-4 md:mt-0">
+            <ContentMixCard insights={insights} />
+          </div>
+        </div>
+      </div>
 
       <DashboardAutoPublish />
 
       <DashboardEditorialPolish />
-
-      <DashboardContentStatusOverview overview={dashboard.articleStatusOverview} />
 
       <div className="grid gap-6 xl:grid-cols-2">
         <DashboardScheduledContent items={dashboard.scheduledArticles} />
