@@ -22,6 +22,7 @@ import { HCX_ADMIN_ROLE, getConfiguredAdminEmail } from "@/lib/supabase/admin-ac
 import type { createClient } from "@/lib/supabase/server";
 import { createServiceServerClient, hasServiceRoleEnv } from "@/lib/supabase/service-server";
 import type { AgentContentType } from "@/lib/supabase/types";
+import { runSimpleStep } from "@/lib/auto-publish/simple-pipeline";
 import {
   ARTICLE_FALLBACK_TOPICS,
   LAB_TOPICS,
@@ -270,7 +271,7 @@ export async function pickRetryTopic(
 /* Automatic retry                                                            */
 /* -------------------------------------------------------------------------- */
 
-const AUTO_RETRY_MARKER = "Auto-retry";
+const AUTO_RETRY_MARKER = "Auto-retry v2";
 const MAX_AUTO_RETRIES = 1;
 
 /**
@@ -586,7 +587,23 @@ async function swapTopicOrStop(
   };
 }
 
-async function runStep(
+/** Auto-publisher v2: research -> write -> self-fixing fact-check -> image -> publish. */
+async function runStepV2(service: ServiceSupabase, job: AutoPublishJob): Promise<StepResult> {
+  const outcome = await runSimpleStep(service, job);
+  if (outcome.swapTopic) {
+    return swapTopicOrStop(service, job, outcome.message);
+  }
+  return {
+    next: outcome.next as AutoPublishStep,
+    status: outcome.status,
+    message: outcome.message,
+    retry: outcome.retry,
+    patch: outcome.patch,
+  };
+}
+
+/** Legacy HCX Agent pipeline (kept for reference; no longer scheduled). */
+export async function runLegacyStep(
   service: ServiceSupabase,
   job: AutoPublishJob,
   adminUserId: string,
@@ -900,7 +917,7 @@ export async function runAutoPublishTick(): Promise<AutoPublishTickSummary> {
           };
         } else {
           try {
-            result = await runStep(service, job, adminUserId);
+            result = await runStepV2(service, job);
           } catch (error) {
             result = {
               next: fromStep,
