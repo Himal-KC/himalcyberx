@@ -63,6 +63,24 @@ export const AUTHORITATIVE_DOMAIN_RULES: AuthoritativeDomainRule[] = [
   { domain: "krebsonsecurity.com", publisher: "Krebs on Security", sourceType: "secondary", priority: 63 },
   { domain: "darkreading.com", publisher: "Dark Reading", sourceType: "secondary", priority: 64 },
   { domain: "thehackernews.com", publisher: "The Hacker News", sourceType: "secondary", priority: 65 },
+  // Official documentation for tools used in tutorials and labs.
+  { domain: "wireshark.org", publisher: "Wireshark", sourceType: "official", priority: 8 },
+  { domain: "nmap.org", publisher: "Nmap", sourceType: "official", priority: 8 },
+  { domain: "openssh.com", publisher: "OpenSSH", sourceType: "official", priority: 8 },
+  { domain: "man7.org", publisher: "Linux man-pages", sourceType: "official", priority: 8 },
+  { domain: "kernel.org", publisher: "Linux kernel", sourceType: "official", priority: 8 },
+  { domain: "splunk.com", publisher: "Splunk", sourceType: "official", priority: 8 },
+  { domain: "elastic.co", publisher: "Elastic", sourceType: "official", priority: 8 },
+  { domain: "zeek.org", publisher: "Zeek", sourceType: "official", priority: 8 },
+  { domain: "suricata.io", publisher: "Suricata", sourceType: "official", priority: 8 },
+  { domain: "ubuntu.com", publisher: "Ubuntu", sourceType: "official", priority: 8 },
+  { domain: "redhat.com", publisher: "Red Hat", sourceType: "official", priority: 8 },
+  { domain: "debian.org", publisher: "Debian", sourceType: "official", priority: 8 },
+  { domain: "kali.org", publisher: "Kali Linux", sourceType: "official", priority: 8 },
+  { domain: "volatilityfoundation.org", publisher: "Volatility Foundation", sourceType: "official", priority: 8 },
+  { domain: "sleuthkit.org", publisher: "The Sleuth Kit", sourceType: "official", priority: 8 },
+  { domain: "portswigger.net", publisher: "PortSwigger", sourceType: "official", priority: 8 },
+  { domain: "sans.org", publisher: "SANS Institute", sourceType: "primary", priority: 8 },
 ];
 
 export const AUTHORITATIVE_SEARCH_DOMAINS = AUTHORITATIVE_DOMAIN_RULES.map(
