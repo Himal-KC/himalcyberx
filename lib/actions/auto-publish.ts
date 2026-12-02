@@ -25,7 +25,7 @@ export async function retryAutoPublishJob(jobId: string): Promise<RetryAutoPubli
   const service = createServiceServerClient();
   const { data: job, error } = await service
     .from("auto_publish_jobs")
-    .select("id, status, agent_run_id, content_type, tried_topics")
+    .select("id, status, agent_run_id, content_type, tried_topics, log")
     .eq("id", jobId)
     .maybeSingle();
 
@@ -36,7 +36,14 @@ export async function retryAutoPublishJob(jobId: string): Promise<RetryAutoPubli
     return { ok: false, message: "This piece is already published." };
   }
 
-  const restartFromDraft = Boolean(job.agent_run_id) && job.status === "needs_review";
+  const draftWritten = Array.isArray(job.log)
+    ? job.log.some(
+        (entry: { step?: string; ok?: boolean; message?: string }) =>
+          entry.step === "generate" && entry.ok && /Draft written/i.test(entry.message ?? ""),
+      )
+    : false;
+  const restartFromDraft =
+    Boolean(job.agent_run_id) && job.status === "needs_review" && draftWritten;
   const tried: string[] = Array.isArray(job.tried_topics) ? job.tried_topics : [];
   const newTopic = restartFromDraft
     ? null

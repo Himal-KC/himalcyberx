@@ -137,7 +137,7 @@ export function sydneyDate(now = new Date()): string {
 }
 
 function trimMessage(message: string): string {
-  return message.replace(/\s+/g, " ").trim().slice(0, 600);
+  return message.replace(/\s+/g, " ").trim().slice(0, 1200);
 }
 
 function asAgentClient(client: ServiceSupabase): AgentSupabase {
@@ -297,7 +297,10 @@ async function autoRetryHeldBackJobs(service: ServiceSupabase, date: string): Pr
       continue;
     }
 
-    const hasDraft = Boolean(row.agent_run_id) && row.status === "needs_review";
+    const draftWritten = log.some(
+      (entry) => entry.step === "generate" && entry.ok && /Draft written/i.test(entry.message ?? ""),
+    );
+    const hasDraft = Boolean(row.agent_run_id) && row.status === "needs_review" && draftWritten;
     const tried: string[] = Array.isArray(row.tried_topics) ? row.tried_topics : [];
     const newTopic = hasDraft ? null : await pickRetryTopic(service, row.content_type, tried);
     if (!hasDraft && !newTopic) {
@@ -599,9 +602,24 @@ async function runStep(
       }
       const reviewStatus = outcome.result.review.status;
       const canRevise = job.revision_attempts < MAX_REVISIONS;
+      // Show what the fact-checker objected to, so failures are diagnosable
+      // straight from the admin step log.
+      const problems = outcome.result.review.findings
+        .filter((finding) => finding.status === "unsupported" || finding.status === "conflicting")
+        .sort((left, right) =>
+          (left.severity === "critical" || left.severity === "major" ? 0 : 1) -
+          (right.severity === "critical" || right.severity === "major" ? 0 : 1),
+        )
+        .slice(0, 3)
+        .map(
+          (finding) =>
+            `[${finding.severity} ${finding.status} ${finding.claimType}] "${finding.claimText.slice(0, 140)}": ${finding.explanation.slice(0, 160)}`,
+        );
       return {
         next: reviewStatus === "pass" || !canRevise ? "accept" : "revise",
-        message: `Review ${reviewStatus}, quality ${outcome.result.review.qualityScore}.`,
+        message: `Review ${reviewStatus}, quality ${outcome.result.review.qualityScore}.${
+          problems.length > 0 ? ` Issues: ${problems.join(" | ")}` : ""
+        }`,
       };
     }
 
