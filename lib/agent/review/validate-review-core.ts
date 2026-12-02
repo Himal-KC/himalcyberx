@@ -550,3 +550,68 @@ function extractUrlsFromReview(review: SolReviewOutput): string[] {
 
   return urls;
 }
+
+/**
+ * Last-resort, conservative normalisation of a review that still fails
+ * validation after the model repair pass. It never makes a claim look better
+ * supported than the model said:
+ * - evidence ids that are not verified research (discovery-only, internal
+ *   HimalCyberX links, unknown ids) are dropped from the finding;
+ * - a "supported"/"partially_supported" finding left with no verified
+ *   evidence is downgraded to "not_verifiable";
+ * - URLs that are not in the research source set are removed from the text.
+ */
+export function coerceSolReviewToValid(input: {
+  review: SolReviewOutput;
+  evidenceIndex: EvidenceClassificationIndex;
+  allowedSourceUrls: Set<string>;
+}): SolReviewOutput {
+  const index: EvidenceClassificationIndex = {
+    ...input.evidenceIndex,
+    findingIds: new Set([
+      ...input.evidenceIndex.findingIds,
+      ...input.review.findings.map((finding) => finding.findingId),
+    ]),
+  };
+  const base = sanitizeSolReviewEvidenceReferences(input.review, index);
+
+  const stripUnknownUrls = (value: string): string =>
+    value.replace(/\bhttps?:\/\/[^\s"'<>]+/gi, (url) =>
+      input.allowedSourceUrls.has(url.trim().toLowerCase()) ? url : "the vendor advisory",
+    );
+
+  const findings = base.findings.map((finding) => {
+    const verifiedIds = finding.evidenceSourceIds.filter((id) => {
+      const classification = classifyEvidenceId(id, index);
+      return (
+        (classification === "verified_claim" || classification === "verified_source") &&
+        !isFindingIdentifierUsedAsEvidence(id, finding.findingId, index)
+      );
+    });
+    const status =
+      STATUSES_REQUIRING_VERIFIED_EVIDENCE.has(finding.status) && verifiedIds.length === 0
+        ? ("not_verifiable" as const)
+        : finding.status;
+
+    return {
+      ...finding,
+      status,
+      evidenceSourceIds: verifiedIds,
+      claimText: stripUnknownUrls(finding.claimText),
+      explanation: stripUnknownUrls(finding.explanation),
+      suggestedCorrection:
+        finding.suggestedCorrection == null
+          ? finding.suggestedCorrection
+          : stripUnknownUrls(finding.suggestedCorrection),
+    };
+  });
+
+  return {
+    ...base,
+    summary: stripUnknownUrls(base.summary),
+    publicationRecommendation: stripUnknownUrls(base.publicationRecommendation),
+    unsupportedClaims: base.unsupportedClaims.map(stripUnknownUrls),
+    conflictingClaims: base.conflictingClaims.map(stripUnknownUrls),
+    findings,
+  } as SolReviewOutput;
+}
