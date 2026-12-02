@@ -449,27 +449,37 @@ export async function runAgentContentPublication(
       : null;
   const finalReadiness = parseFinalReadinessFromMetadata(existingMetadata);
 
+  // Build the fingerprint from the same fields the readiness check uses
+  // (SEO/OG fields and alt text for every content type). Tutorials and labs
+  // previously passed nulls here, so their readiness always looked stale.
+  const fingerprintTable =
+    run.content_type === "article"
+      ? "articles"
+      : run.content_type === "tutorial"
+        ? "tutorials"
+        : "labs";
+  const fingerprintRow = content
+    ? (
+        await input.supabase
+          .from(fingerprintTable)
+          .select("seo_title, seo_description, og_title, og_description, featured_image_alt")
+          .eq("id", content.id)
+          .maybeSingle()
+      ).data
+    : null;
+
   const currentReadinessFingerprint =
     snapshotResult.snapshot && content
       ? buildReadinessFingerprint({
           snapshot: snapshotResult.snapshot,
-          seoFields:
-            content.contentType === "article"
-              ? {
-                  seoTitle: content.seoTitle,
-                  seoDescription: content.seoDescription,
-                  ogTitle: content.ogTitle,
-                  ogDescription: content.ogDescription,
-                }
-              : {
-                  seoTitle: null,
-                  seoDescription: null,
-                  ogTitle: null,
-                  ogDescription: null,
-                },
+          seoFields: {
+            seoTitle: fingerprintRow?.seo_title ?? null,
+            seoDescription: fingerprintRow?.seo_description ?? null,
+            ogTitle: fingerprintRow?.og_title ?? null,
+            ogDescription: fingerprintRow?.og_description ?? null,
+          },
           featuredImage: content.featuredImage,
-          featuredImageAlt:
-            content.contentType === "article" ? content.featuredImageAlt : null,
+          featuredImageAlt: fingerprintRow?.featured_image_alt ?? null,
           reviewFingerprint: reviewRecord?.draftFingerprint ?? null,
         })
       : "";

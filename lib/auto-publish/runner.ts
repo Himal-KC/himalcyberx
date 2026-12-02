@@ -484,6 +484,52 @@ async function saveJob(
     .eq("id", job.id);
 }
 
+/** Fallback category when the agent has no confident recommendation. */
+async function assignFallbackArticleCategory(
+  service: ServiceSupabase,
+  agentRunId: string,
+  topic: string,
+): Promise<string | null> {
+  const { data: article } = await service
+    .from("articles")
+    .select("id, title, category_id, status")
+    .eq("agent_run_id", agentRunId)
+    .maybeSingle();
+  if (!article || article.category_id || article.status !== "draft") {
+    return null;
+  }
+
+  const { data: categories } = await service.from("categories").select("id, name, slug");
+  if (!categories || categories.length === 0) {
+    return null;
+  }
+
+  const text = `${topic} ${article.title ?? ""}`.toLowerCase();
+  const preferred = /cve-|vulnerab|exploit|patch|\bkev\b|zero-day|rce\b/.test(text)
+    ? ["vulnerabilities", "vulnerability"]
+    : /forensic|dfir|incident response|memory|disk imag/.test(text)
+      ? ["forensics", "digital-forensics"]
+      : /\bai\b|llm|prompt injection|deepfake|machine learning|artificial intelligence/.test(text)
+        ? ["ai-security"]
+        : /ransomware/.test(text)
+          ? ["ransomware", "threat-intelligence"]
+          : /phish|mfa|passkey|credential|identity|account takeover/.test(text)
+            ? ["phishing", "threat-intelligence"]
+            : ["threat-intelligence", "cybersecurity-news", "news"];
+
+  const match =
+    categories.find((category) => preferred.includes(String(category.slug))) ??
+    categories.find((category) => String(category.slug) === "threat-intelligence") ??
+    categories[0];
+
+  const { error } = await service
+    .from("articles")
+    .update({ category_id: match.id })
+    .eq("id", article.id)
+    .is("category_id", null);
+  return error ? null : String(match.name ?? match.slug);
+}
+
 /* -------------------------------------------------------------------------- */
 /* Step execution                                                             */
 /* -------------------------------------------------------------------------- */
@@ -589,9 +635,15 @@ async function runStep(
 
     case "categorize": {
       const outcome = await applyRecommendedArticleCategoryToDraft({ supabase, agentRunId: runId });
+      if (outcome.ok) {
+        return { next: "cleanup", message: `Category set: ${outcome.categoryName}` };
+      }
+      const fallback = await assignFallbackArticleCategory(service, runId, job.topic);
       return {
         next: "cleanup",
-        message: outcome.ok ? `Category set: ${outcome.categoryName}` : `Category skipped: ${outcome.error}`,
+        message: fallback
+          ? `Category set by topic: ${fallback} (${outcome.error})`
+          : `Category skipped: ${outcome.error}`,
       };
     }
 
@@ -684,6 +736,22 @@ async function runStep(
       if (!outcome.ok) {
         return { next: "readiness", retry: true, message: outcome.error };
       }
+      if (
+        job.content_type === "article" &&
+        outcome.result.warningIssues.some((issue) => issue.code === "CMS_CATEGORY_MISSING")
+      ) {
+        const applied = await applyRecommendedArticleCategoryToDraft({ supabase, agentRunId: runId });
+        const categoryName = applied.ok
+          ? applied.categoryName
+          : await assignFallbackArticleCategory(service, runId, job.topic);
+        if (categoryName && job.attempts < MAX_STEP_ATTEMPTS) {
+          return {
+            next: "readiness",
+            message: `Category was missing; set to ${categoryName}. Re-checking readiness.`,
+          };
+        }
+      }
+
       if (outcome.result.status === "NEEDS_REVIEW" && job.revision_attempts <= MAX_REVISIONS) {
         // Warnings only. Two are fixable automatically: a review that is older
         // than the final text, and findings that still need acceptance.
