@@ -109,7 +109,7 @@ const JOBS_TABLE = "auto_publish_jobs";
 const MAX_STEP_ATTEMPTS = 3;
 const MAX_RESEARCH_IMPROVEMENTS = 2;
 const MAX_REVISIONS = 2;
-const MAX_TOPIC_SWAPS = 2;
+const MAX_TOPIC_SWAPS = 3;
 const LOCK_MINUTES = 6;
 /**
  * Only start another round of steps while under this budget. Heavy steps
@@ -217,13 +217,14 @@ async function pickTopic(
   service: ServiceSupabase,
   contentType: AgentContentType,
   exclude: string[] = [],
+  options: { skipKev?: boolean } = {},
 ): Promise<string | null> {
   const coverage = await loadExistingCoverage(service, contentType);
   const excluded = new Set(exclude.map((topic) => topic.trim().toLowerCase()));
   const usable = (topic: string) =>
     !excluded.has(topic.trim().toLowerCase()) && !isCovered(topic, coverage);
 
-  if (contentType === "article") {
+  if (contentType === "article" && !options.skipKev) {
     const kev = await listRecentKevEntries(40);
     for (const entry of kev ?? []) {
       if (coverage.text.includes(entry.cveId)) {
@@ -238,8 +239,21 @@ async function pickTopic(
     return ARTICLE_FALLBACK_TOPICS.find(usable) ?? null;
   }
 
+  if (contentType === "article") {
+    return ARTICLE_FALLBACK_TOPICS.find(usable) ?? null;
+  }
+
   const list = contentType === "tutorial" ? TUTORIAL_TOPICS : LAB_TOPICS;
   return list.find(usable) ?? null;
+}
+
+/** New topic for an admin retry; articles use well-covered evergreen topics. */
+export async function pickRetryTopic(
+  service: ServiceSupabase,
+  contentType: AgentContentType,
+  tried: string[],
+): Promise<string | null> {
+  return pickTopic(service, contentType, tried, { skipKev: contentType === "article" });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -383,7 +397,11 @@ async function swapTopicOrStop(
     return { next: "done", status: "failed", message: `${reason} No more topic swaps left.` };
   }
 
-  const replacement = await pickTopic(service, job.content_type, job.tried_topics);
+  // Brand-new CVEs often have too few public sources yet, so swap articles to
+  // well-covered evergreen topics.
+  const replacement = await pickTopic(service, job.content_type, job.tried_topics, {
+    skipKev: job.content_type === "article",
+  });
   if (!replacement) {
     return { next: "done", status: "failed", message: `${reason} No replacement topic available.` };
   }
@@ -464,7 +482,7 @@ async function runStep(
         return { next: "generate", retry: true, message: outcome.error };
       }
       return {
-        next: job.content_type === "article" ? "categorize" : "review",
+        next: job.content_type === "article" ? "categorize" : "cleanup",
         message: "Draft written.",
       };
     }
@@ -472,7 +490,7 @@ async function runStep(
     case "categorize": {
       const outcome = await applyRecommendedArticleCategoryToDraft({ supabase, agentRunId: runId });
       return {
-        next: "review",
+        next: "cleanup",
         message: outcome.ok ? `Category set: ${outcome.categoryName}` : `Category skipped: ${outcome.error}`,
       };
     }
@@ -482,16 +500,18 @@ async function runStep(
       if (!outcome.ok) {
         return { next: "review", retry: true, message: outcome.error };
       }
+      const reviewStatus = outcome.result.review.status;
+      const canRevise = job.revision_attempts < MAX_REVISIONS;
       return {
-        next: "cleanup",
-        message: `Review ${outcome.result.review.status}, quality ${outcome.result.review.qualityScore}.`,
+        next: reviewStatus === "pass" || !canRevise ? "accept" : "revise",
+        message: `Review ${reviewStatus}, quality ${outcome.result.review.qualityScore}.`,
       };
     }
 
     case "cleanup": {
       const outcome = await runDeterministicAgentDraftCleanup({ supabase, agentRunId: runId, adminUserId });
       return {
-        next: "revise",
+        next: "review",
         message: outcome.ok
           ? `Cleanup applied (${outcome.changeSummary.length} changes).`
           : `Cleanup not needed: ${outcome.error}`,
@@ -507,8 +527,8 @@ async function runStep(
         return { next: "accept", message: `No automatic revision: ${outcome.error}` };
       }
       return {
-        next: "revise",
-        message: `Revised (${outcome.changeSummary.length} changes).`,
+        next: "cleanup",
+        message: `Revised (${outcome.changeSummary.length} changes); re-reviewing.`,
         patch: { revision_attempts: job.revision_attempts + 1 },
       };
     }
@@ -542,10 +562,25 @@ async function runStep(
       if (!outcome.ok) {
         return { next: "readiness", retry: true, message: outcome.error };
       }
+      if (outcome.result.status === "NEEDS_REVIEW" && job.revision_attempts <= MAX_REVISIONS) {
+        // Warnings only. Two are fixable automatically: a review that is older
+        // than the final text, and findings that still need acceptance.
+        const codes = new Set(outcome.result.warningIssues.map((issue) => issue.code));
+        const fixable = ["REVIEW_STALE", "PHASE5_NEEDS_REVIEW"];
+        const onlyFixable = [...codes].every((code) => fixable.includes(code));
+        if (onlyFixable && codes.size > 0) {
+          return {
+            next: codes.has("REVIEW_STALE") ? "review" : "accept",
+            message: `Readiness warnings (${[...codes].join(", ")}); refreshing review/acceptance.`,
+            patch: { revision_attempts: MAX_REVISIONS + 1 },
+          };
+        }
+      }
+
       if (outcome.result.status !== "READY_TO_PUBLISH") {
-        const issues = outcome.result.blockingIssues
+        const issues = [...outcome.result.blockingIssues, ...outcome.result.warningIssues]
           .map((issue) => issue.message)
-          .slice(0, 5)
+          .slice(0, 6)
           .join(" | ");
         return {
           next: "done",
