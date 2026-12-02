@@ -42,6 +42,7 @@ import {
   collectValidationDiagnostics,
   listAllowedEvidenceCatalogIds,
   validateSolReviewOutput,
+  coerceSolReviewToValid,
 } from "@/lib/agent/review/validate-review-core";
 import {
   getAgentRun,
@@ -244,6 +245,21 @@ export async function runAgentReview(
       allowedSourceUrls: allowedSourceUrlSet,
     });
 
+  // Conservative last resort when the model's review still breaks the
+  // evidence contract: drop unverifiable evidence references, downgrade the
+  // affected findings to not_verifiable and remove unknown URLs.
+  const tryCoerce = (review: NonNullable<typeof reviewed.review>) => {
+    const coerced = coerceSolReviewToValid({
+      review,
+      evidenceIndex,
+      allowedSourceUrls: allowedSourceUrlSet,
+    });
+    const coercedValidation = runOutputValidation(coerced);
+    return coercedValidation.valid
+      ? (coercedValidation.sanitizedReview ?? coerced)
+      : null;
+  };
+
   let validation = runOutputValidation(reviewed.review);
   let finalReview = reviewed.review;
   let repairAttempted = false;
@@ -293,10 +309,15 @@ export async function runAgentReview(
       });
 
       if (!repaired.review || repaired.error) {
-        return {
-          ok: false,
-          error: repaired.error ?? "Review output failed validation.",
-        };
+        const coerced = tryCoerce(reviewed.review);
+        if (!coerced) {
+          return {
+            ok: false,
+            error: `${repaired.error ?? "Review output failed validation."} (${validation.errors.slice(0, 3).join("; ")})`,
+          };
+        }
+        repaired.review = coerced;
+        repaired.error = null;
       }
 
       logReviewTrace("repair_success", {
@@ -332,7 +353,14 @@ export async function runAgentReview(
             repairDiagnostics.evidenceClassificationDiagnostics,
         });
 
-        return { ok: false, error: "Review output failed validation." };
+        const coerced = tryCoerce(repaired.review);
+        if (!coerced) {
+          return {
+            ok: false,
+            error: `Review output failed validation (${validation.errors.slice(0, 3).join("; ")}).`,
+          };
+        }
+        finalReview = coerced;
       }
 
       logReviewTrace("repair_validation_success", {
@@ -342,7 +370,14 @@ export async function runAgentReview(
       });
       reviewed.model = repaired.model;
     } else {
-      return { ok: false, error: "Review output failed validation." };
+      const coerced = tryCoerce(reviewed.review);
+      if (!coerced) {
+        return {
+          ok: false,
+          error: `Review output failed validation (${validation.errors.slice(0, 3).join("; ")}).`,
+        };
+      }
+      finalReview = coerced;
     }
   } else {
     finalReview = validation.sanitizedReview ?? reviewed.review;
