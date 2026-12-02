@@ -267,6 +267,89 @@ export async function pickRetryTopic(
 }
 
 /* -------------------------------------------------------------------------- */
+/* Automatic retry                                                            */
+/* -------------------------------------------------------------------------- */
+
+const AUTO_RETRY_MARKER = "Auto-retry";
+const MAX_AUTO_RETRIES = 1;
+
+/**
+ * Gives every held-back piece of the day one automatic second chance:
+ * drafts restart from cleanup -> review -> ... -> publish, and jobs without
+ * a draft restart research on a new topic. No admin click needed.
+ */
+async function autoRetryHeldBackJobs(service: ServiceSupabase, date: string): Promise<number> {
+  const { data } = await service
+    .from(JOBS_TABLE)
+    .select("*")
+    .eq("run_date", date)
+    .in("status", ["needs_review", "failed"]);
+
+  let requeued = 0;
+  for (const row of data ?? []) {
+    const log: AutoPublishLogEntry[] = Array.isArray(row.log) ? row.log : [];
+    const previousRetries = log.filter((entry) => entry.message?.startsWith(AUTO_RETRY_MARKER)).length;
+    if (previousRetries >= MAX_AUTO_RETRIES) {
+      continue;
+    }
+    // A test run that passed has nothing left to retry.
+    if (row.dry_run === true && String(row.last_error ?? "").startsWith("TEST RUN PASSED")) {
+      continue;
+    }
+
+    const hasDraft = Boolean(row.agent_run_id) && row.status === "needs_review";
+    const tried: string[] = Array.isArray(row.tried_topics) ? row.tried_topics : [];
+    const newTopic = hasDraft ? null : await pickRetryTopic(service, row.content_type, tried);
+    if (!hasDraft && !newTopic) {
+      continue;
+    }
+
+    const entry: AutoPublishLogEntry = {
+      at: new Date().toISOString(),
+      step: row.step,
+      ok: true,
+      message: `${AUTO_RETRY_MARKER}: ${hasDraft ? "re-checking the existing draft" : `new topic "${newTopic}"`}.`,
+    };
+
+    const { error } = await service
+      .from(JOBS_TABLE)
+      .update(
+        hasDraft
+          ? {
+              status: "pending",
+              step: "cleanup",
+              attempts: 0,
+              revision_attempts: 0,
+              locked_until: null,
+              last_error: entry.message,
+              log: [...log, entry].slice(-60),
+            }
+          : {
+              status: "pending",
+              step: "research",
+              topic: newTopic,
+              tried_topics: [...tried, newTopic],
+              attempts: 0,
+              revision_attempts: 0,
+              research_improvements: 0,
+              topic_swaps: 0,
+              agent_run_id: null,
+              locked_until: null,
+              last_error: entry.message,
+              log: [...log, entry].slice(-60),
+            },
+      )
+      .eq("id", row.id)
+      .in("status", ["needs_review", "failed"]);
+
+    if (!error) {
+      requeued += 1;
+    }
+  }
+  return requeued;
+}
+
+/* -------------------------------------------------------------------------- */
 /* Job bookkeeping                                                            */
 /* -------------------------------------------------------------------------- */
 
@@ -667,6 +750,7 @@ export async function runAutoPublishTick(): Promise<AutoPublishTickSummary> {
 
   try {
     summary.createdJobs = await ensureJobsForDate(service, date);
+    await autoRetryHeldBackJobs(service, date);
   } catch (error) {
     return { ...summary, ok: false, error: error instanceof Error ? error.message : String(error) };
   }
