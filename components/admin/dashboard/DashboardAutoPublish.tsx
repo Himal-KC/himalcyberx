@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { AutoPublishRetryButton } from "@/components/admin/dashboard/AutoPublishRetryButton";
 import { focusRing } from "@/lib/page-data";
 
 interface AutoPublishJobRow {
@@ -12,6 +13,7 @@ interface AutoPublishJobRow {
   last_error: string | null;
   published_url: string | null;
   agent_run_id: string | null;
+  log: Array<{ at: string; step: string; ok: boolean; message: string }> | null;
 }
 
 const typeLabel: Record<AutoPublishJobRow["content_type"], string> = {
@@ -33,7 +35,7 @@ async function loadRecentJobs(): Promise<{ jobs: AutoPublishJobRow[]; unavailabl
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("auto_publish_jobs")
-      .select("id, run_date, content_type, topic, step, status, last_error, published_url, agent_run_id")
+      .select("id, run_date, content_type, topic, step, status, last_error, published_url, agent_run_id, log")
       .order("run_date", { ascending: false })
       .order("content_type", { ascending: true })
       .limit(9);
@@ -83,7 +85,25 @@ export async function DashboardAutoPublish() {
                   </p>
                   <p className="mt-1 text-sm font-medium text-hcx-text">{job.topic}</p>
                   {job.last_error && job.status !== "published" ? (
-                    <p className="mt-1 line-clamp-2 text-xs text-hcx-text-secondary">{job.last_error}</p>
+                    <p className="mt-1 line-clamp-3 text-xs text-hcx-text-secondary">{job.last_error}</p>
+                  ) : null}
+                  {job.log && job.log.length > 0 ? (
+                    <details className="mt-2">
+                      <summary className={`cursor-pointer text-[11px] text-hcx-text-secondary/80 hover:text-hcx-text ${focusRing}`}>
+                        Step log ({job.log.length})
+                      </summary>
+                      <ol className="mt-2 space-y-1 border-l border-hcx-border pl-3">
+                        {job.log.slice(-15).map((entry, index) => (
+                          <li key={`${entry.at}-${index}`} className="text-[11px] leading-relaxed text-hcx-text-secondary">
+                            <span className={entry.ok ? "text-hcx-green" : "text-hcx-orange"}>
+                              {entry.ok ? "✓" : "!"}
+                            </span>{" "}
+                            <span className="font-tech text-hcx-text/80">{entry.step}</span>{" "}
+                            {entry.message}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
                   ) : null}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
@@ -102,6 +122,9 @@ export async function DashboardAutoPublish() {
                     >
                       Open in agent
                     </Link>
+                  ) : null}
+                  {job.status === "needs_review" || job.status === "failed" ? (
+                    <AutoPublishRetryButton jobId={job.id} />
                   ) : null}
                   <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${style.className}`}>
                     {style.label}
