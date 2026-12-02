@@ -621,7 +621,14 @@ async function runStep(
       }
       const outcome = await runPhase5AutomaticSafeRevision({ supabase, agentRunId: runId, adminUserId });
       if (!outcome.ok) {
-        return { next: "accept", message: `No automatic revision: ${outcome.error}` };
+        // A failed revision may still have edited the draft before its own
+        // re-check failed, so always re-review instead of moving on with a
+        // stale review. Counted against the revision budget to stay bounded.
+        return {
+          next: "review",
+          message: `Revision step reported: ${outcome.error} Re-reviewing the current draft.`,
+          patch: { revision_attempts: job.revision_attempts + 1 },
+        };
       }
       return {
         next: "cleanup",
