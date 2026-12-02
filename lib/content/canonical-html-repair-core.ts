@@ -27,6 +27,33 @@ function decodeBasicHtmlEntities(text: string): string {
     .replace(/&nbsp;/gi, " ");
 }
 
+const CODE_INNER_ALLOWED_TAG =
+  /^<\/?(?:code|span|strong|b|em|i|u|s|del|br|a)\b/i;
+
+/**
+ * Inside <code> and <pre>, angle-bracket placeholders such as <target-ip>,
+ * <address> or regex named groups like (?<user>\S+) are literal text, not
+ * HTML. Escape them so the sanitizer does not delete them.
+ */
+export function escapeCodePlaceholders(html: string): string {
+  if (!/<(?:code|pre)\b/i.test(html)) {
+    return html;
+  }
+
+  return html.replace(
+    /(<(code|pre)\b[^>]*>)([\s\S]*?)(<\/\2>)/gi,
+    (_full, open: string, _tag: string, inner: string, close: string) => {
+      const escaped = inner.replace(/<[^<]*/g, (segment) => {
+        if (CODE_INNER_ALLOWED_TAG.test(segment)) {
+          return segment;
+        }
+        return `&lt;${segment.slice(1)}`;
+      });
+      return `${open}${escaped}${close}`;
+    },
+  );
+}
+
 export function recoverEscapedHtmlMarkup(content: string): string {
   let next = content.trim();
   if (!next) {
@@ -52,7 +79,7 @@ export function recoverEscapedHtmlMarkup(content: string): string {
     next = decodeBasicHtmlEntities(next);
   }
 
-  return next;
+  return escapeCodePlaceholders(next);
 }
 
 function normalizeAllowedUrlSet(

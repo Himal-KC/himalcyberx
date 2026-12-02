@@ -485,6 +485,26 @@ async function saveJob(
 }
 
 /** Fallback category when the agent has no confident recommendation. */
+/**
+ * A fresh pass (first cleanup, or a retry that restarts from cleanup) gets a
+ * fresh automatic-revision budget, so earlier attempts on the run do not
+ * block the new pass.
+ */
+async function resetRunRevisionBudget(service: ServiceSupabase, runId: string): Promise<void> {
+  const { data } = await service
+    .from("agent_runs")
+    .select("generation_metadata")
+    .eq("id", runId)
+    .maybeSingle();
+  const metadata = data?.generation_metadata;
+  if (!metadata || typeof metadata !== "object" || !("phase5AutomaticRevision" in metadata)) {
+    return;
+  }
+  const next = { ...(metadata as Record<string, unknown>) };
+  delete next.phase5AutomaticRevision;
+  await service.from("agent_runs").update({ generation_metadata: next }).eq("id", runId);
+}
+
 async function assignFallbackArticleCategory(
   service: ServiceSupabase,
   agentRunId: string,
@@ -676,6 +696,9 @@ async function runStep(
     }
 
     case "cleanup": {
+      if (job.revision_attempts === 0) {
+        await resetRunRevisionBudget(service, runId);
+      }
       const outcome = await runDeterministicAgentDraftCleanup({ supabase, agentRunId: runId, adminUserId });
       return {
         next: "review",
