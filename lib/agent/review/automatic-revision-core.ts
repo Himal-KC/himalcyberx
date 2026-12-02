@@ -16,11 +16,33 @@ const CRITICAL_CLAIM_TYPES = new Set([
   "security_impact",
 ]);
 
+/**
+ * Tutorials and labs teach a technique. When the reviewer flags a technical
+ * mistake (a broken command, filter or regex) and supplies the correction,
+ * that is a safe, self-contained fix that needs no new research, unless it
+ * touches vulnerability facts (CVE, CVSS, KEV, patches, exploitation).
+ */
+function isEducationalTechnicalCorrection(
+  finding: ReviewFinding,
+  educational: boolean,
+): boolean {
+  return (
+    educational &&
+    finding.status === "unsupported" &&
+    !CRITICAL_CLAIM_TYPES.has(finding.claimType) &&
+    Boolean(finding.suggestedCorrection?.trim()) &&
+    !NEW_EVIDENCE_PATTERN.test(finding.explanation) &&
+    !NEW_EVIDENCE_PATTERN.test(finding.suggestedCorrection ?? "")
+  );
+}
+
 function hasMaterialUnsupportedFinding(
   review: Pick<AgentReviewRecord, "findings">,
+  educational = false,
 ): boolean {
   return review.findings.some(
     (finding) =>
+      !isEducationalTechnicalCorrection(finding, educational) &&
       finding.status === "unsupported" &&
       (CRITICAL_SEVERITIES.has(finding.severity) ||
         CRITICAL_CLAIM_TYPES.has(finding.claimType)),
@@ -148,7 +170,14 @@ export function revisionAlreadyCompletedForReview(input: {
   );
 }
 
-function findingRequiresNewEvidence(finding: ReviewFinding): boolean {
+function findingRequiresNewEvidence(
+  finding: ReviewFinding,
+  educational = false,
+): boolean {
+  if (isEducationalTechnicalCorrection(finding, educational)) {
+    return false;
+  }
+
   if (NEW_EVIDENCE_PATTERN.test(finding.explanation)) {
     return true;
   }
@@ -166,7 +195,14 @@ function findingRequiresNewEvidence(finding: ReviewFinding): boolean {
   );
 }
 
-function isSafelyRepairableFinding(finding: ReviewFinding): boolean {
+function isSafelyRepairableFinding(
+  finding: ReviewFinding,
+  educational = false,
+): boolean {
+  if (isEducationalTechnicalCorrection(finding, educational)) {
+    return true;
+  }
+
   if (findingRequiresNewEvidence(finding)) {
     return false;
   }
@@ -219,8 +255,11 @@ function classifyFindingIssueType(finding: ReviewFinding): RevisionActionIssueTy
   return "unsupported_explanation";
 }
 
-function mapFindingToAction(finding: ReviewFinding): RevisionPlanAction | null {
-  if (!isSafelyRepairableFinding(finding)) {
+function mapFindingToAction(
+  finding: ReviewFinding,
+  educational = false,
+): RevisionPlanAction | null {
+  if (!isSafelyRepairableFinding(finding, educational)) {
     return null;
   }
 
@@ -265,11 +304,12 @@ export function buildAutomaticRevisionPlan(input: {
   agentRunId: string;
   review: AgentReviewRecord;
   sourceDraftFingerprint: string;
+  educational?: boolean;
 }): RevisionPlan | null {
   const actions: RevisionPlanAction[] = [];
 
   for (const finding of input.review.findings) {
-    const action = mapFindingToAction(finding);
+    const action = mapFindingToAction(finding, input.educational ?? false);
     if (action) {
       actions.push(action);
     }
@@ -381,7 +421,11 @@ export function assessAutomaticRevisionEligibility(input: {
     };
   }
 
-  if (hasMaterialUnsupportedFinding(input.review)) {
+  const educational =
+    input.snapshot.draft.contentType === "tutorial" ||
+    input.snapshot.draft.contentType === "lab";
+
+  if (hasMaterialUnsupportedFinding(input.review, educational)) {
     return {
       status: "blocked",
       reason: "Material unsupported findings require new evidence or human review.",
@@ -389,7 +433,11 @@ export function assessAutomaticRevisionEligibility(input: {
     };
   }
 
-  if (input.review.findings.some((finding) => findingRequiresNewEvidence(finding))) {
+  if (
+    input.review.findings.some((finding) =>
+      findingRequiresNewEvidence(finding, educational),
+    )
+  ) {
     return {
       status: "blocked",
       reason:
@@ -412,8 +460,9 @@ export function assessAutomaticRevisionEligibility(input: {
       input.review.findings.every(
         (finding) =>
           finding.status !== "conflicting" &&
-          !findingRequiresNewEvidence(finding) &&
-          (finding.claimType === "general" ||
+          !findingRequiresNewEvidence(finding, educational) &&
+          (isEducationalTechnicalCorrection(finding, educational) ||
+            finding.claimType === "general" ||
             classifyFindingIssueType(finding) === "editorial_scope" ||
             /scope|title|framing/i.test(finding.claimText)),
       );
@@ -438,6 +487,7 @@ export function assessAutomaticRevisionEligibility(input: {
     agentRunId: input.agentRunId,
     review: input.review,
     sourceDraftFingerprint: input.currentDraftFingerprint,
+    educational,
   });
 
   if (!plan) {
