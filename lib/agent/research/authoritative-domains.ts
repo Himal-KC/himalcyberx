@@ -28,6 +28,41 @@ export const AUTHORITATIVE_DOMAIN_RULES: AuthoritativeDomainRule[] = [
   { domain: "docs.github.com", publisher: "GitHub", sourceType: "official", priority: 15 },
   { domain: "github.com", publisher: "GitHub", sourceType: "official", priority: 16 },
   { domain: "google.com", publisher: "Google", sourceType: "primary", priority: 17 },
+  // Government and standards bodies
+  { domain: "ncsc.gov.uk", publisher: "UK National Cyber Security Centre", sourceType: "official", priority: 18 },
+  { domain: "enisa.europa.eu", publisher: "ENISA", sourceType: "official", priority: 19 },
+  { domain: "cyber.gc.ca", publisher: "Canadian Centre for Cyber Security", sourceType: "official", priority: 20 },
+  { domain: "fidoalliance.org", publisher: "FIDO Alliance", sourceType: "official", priority: 21 },
+  { domain: "owasp.org", publisher: "OWASP", sourceType: "official", priority: 22 },
+  { domain: "attack.mitre.org", publisher: "MITRE ATT&CK", sourceType: "official", priority: 23 },
+  { domain: "first.org", publisher: "FIRST", sourceType: "official", priority: 24 },
+  // Vendor security advisories and documentation
+  { domain: "security.paloaltonetworks.com", publisher: "Palo Alto Networks", sourceType: "official", priority: 25 },
+  { domain: "sec.cloudapps.cisco.com", publisher: "Cisco", sourceType: "official", priority: 26 },
+  { domain: "fortiguard.com", publisher: "Fortinet FortiGuard", sourceType: "official", priority: 27 },
+  { domain: "support.citrix.com", publisher: "Citrix", sourceType: "official", priority: 28 },
+  { domain: "forums.ivanti.com", publisher: "Ivanti", sourceType: "official", priority: 29 },
+  { domain: "support.broadcom.com", publisher: "Broadcom VMware", sourceType: "official", priority: 30 },
+  { domain: "oracle.com", publisher: "Oracle", sourceType: "official", priority: 31 },
+  { domain: "aws.amazon.com", publisher: "AWS", sourceType: "official", priority: 32 },
+  { domain: "support.apple.com", publisher: "Apple", sourceType: "official", priority: 33 },
+  { domain: "chromereleases.googleblog.com", publisher: "Google Chrome Releases", sourceType: "official", priority: 34 },
+  { domain: "wordfence.com", publisher: "Wordfence", sourceType: "primary", priority: 35 },
+  // Threat research teams
+  { domain: "welivesecurity.com", publisher: "ESET Research", sourceType: "primary", priority: 36 },
+  { domain: "securelist.com", publisher: "Kaspersky Securelist", sourceType: "primary", priority: 37 },
+  { domain: "news.sophos.com", publisher: "Sophos X-Ops", sourceType: "primary", priority: 38 },
+  { domain: "proofpoint.com", publisher: "Proofpoint", sourceType: "primary", priority: 39 },
+  { domain: "rapid7.com", publisher: "Rapid7", sourceType: "primary", priority: 40 },
+  { domain: "huntress.com", publisher: "Huntress", sourceType: "primary", priority: 41 },
+  { domain: "watchtowr.com", publisher: "watchTowr Labs", sourceType: "primary", priority: 42 },
+  // Reputable security newsrooms (context and timeline; secondary reporting)
+  { domain: "bleepingcomputer.com", publisher: "BleepingComputer", sourceType: "secondary", priority: 60 },
+  { domain: "securityweek.com", publisher: "SecurityWeek", sourceType: "secondary", priority: 61 },
+  { domain: "therecord.media", publisher: "The Record", sourceType: "secondary", priority: 62 },
+  { domain: "krebsonsecurity.com", publisher: "Krebs on Security", sourceType: "secondary", priority: 63 },
+  { domain: "darkreading.com", publisher: "Dark Reading", sourceType: "secondary", priority: 64 },
+  { domain: "thehackernews.com", publisher: "The Hacker News", sourceType: "secondary", priority: 65 },
 ];
 
 export const AUTHORITATIVE_SEARCH_DOMAINS = AUTHORITATIVE_DOMAIN_RULES.map(

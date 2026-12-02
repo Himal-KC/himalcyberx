@@ -22,8 +22,8 @@ import { truncateDiscoveryExcerpt } from "@/lib/agent/research/source-text";
 
 const TAVILY_SEARCH_URL = "https://api.tavily.com/search";
 const REQUEST_TIMEOUT_MS = 20_000;
-const MAX_RESULTS_PER_QUERY = 6;
-const MAX_TOTAL_SOURCES = 10;
+const MAX_RESULTS_PER_QUERY = 8;
+const MAX_TOTAL_SOURCES = 12;
 const MIN_FOCUSED_HTML_SOURCES = 3;
 
 interface TavilySearchResult {
