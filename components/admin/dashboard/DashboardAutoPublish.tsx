@@ -55,7 +55,7 @@ export async function DashboardAutoPublish() {
   const { jobs, unavailable } = await loadRecentJobs();
 
   return (
-    <section className="hcx-panel rounded-2xl p-5 sm:p-6">
+    <section id="auto-publisher" className="hcx-panel scroll-mt-24 rounded-2xl p-5 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="hcx-eyebrow">Auto-publisher</p>
