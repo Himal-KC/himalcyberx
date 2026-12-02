@@ -46,7 +46,7 @@ function toPlain(html: string): string {
 /** Robotic section headings and their natural newsroom replacements. */
 const HEADING_REWRITES: Array<[RegExp, string]> = [
   [/^evidence limits?(?: that matter)?$/i, "What is still unclear"],
-  [/^what is verified about (.+)$/i, "What we know about $1"],
+  [/^what is verified about (.+?)\??$/i, "What we know about $1"],
   [/^verified (?:facts|details)$/i, "What we know"],
 ];
 
