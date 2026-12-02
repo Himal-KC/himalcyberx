@@ -42,10 +42,10 @@ const ARTICLE_STOCK_PHOTO_AVOID = [
 ];
 
 const ARTICLE_EDITORIAL_STYLE =
-  "cinematic cybersecurity editorial hero — realistic digital threat visualization with semi-realistic technology environments, multiple relevant visual layers, strong depth, dramatic professional lighting, high contrast, premium cyber-threat-report publication appearance";
+  "premium editorial cover art for a respected security publication: one clear, intelligent visual metaphor for the story, rendered as refined photorealistic 3D still life or cinematic product-style photography; minimal, uncluttered, restrained and confident";
 
 const ARTICLE_EDITORIAL_COMPOSITION =
-  "wide cinematic 16:9 hero composition with layered subject-relevant elements, strong depth, safe central focal area with subtle negative space for headline overlay, landscape orientation, no edge clipping of key subjects";
+  "wide 16:9 landscape composition with a single focal subject placed slightly off-centre, generous calm negative space (about a third of the frame), shallow depth of field, clean background, no edge clipping of the key subject";
 
 const ARTICLE_HUMAN_GUIDANCE =
   "humans may appear only when genuinely useful and must remain secondary—not the dominant subject";
@@ -111,7 +111,7 @@ function articleThemePack(theme: ArticleVisualTheme): Pick<
         importantElements: [
           "encrypted or locked systems implied without readable ransom notes",
           "protected backup and immutable recovery context",
-          "incident response and containment atmosphere across multiple visual layers",
+          "incident response and containment atmosphere in a single focused scene",
         ],
         mood: "urgent cinematic threat-report tone—dark editorial cybersecurity, controlled professionalism",
         avoidElements: [
@@ -209,7 +209,7 @@ function articleThemePack(theme: ArticleVisualTheme): Pick<
     default:
       return {
         environment:
-          "wide cinematic technology environment that matches the specific story subject with layered editorial depth",
+          "wide cinematic technology environment that matches the specific story subject with calm editorial depth",
         importantElements: [
           "subject-specific infrastructure, systems, or threat context as the hero focal point",
           "defensive or investigative context when appropriate to the article",
@@ -251,7 +251,7 @@ function refineArticleThemePackForHaystack(
         "suspicious email entering a corporate mailbox without readable body text",
         "authentication or account-access risk in a secure cloud identity environment",
         "subtle warning indicators with defensive monitoring or protection opposing the threat",
-        "realistic monitors and cloud or email infrastructure across layered depth—not a single employee at a desk",
+        "realistic monitors and cloud or email infrastructure with calm depth—not a single employee at a desk",
       ],
       avoidElements: [
         "Microsoft logo or fake Microsoft, Outlook, or M365 interface",
@@ -460,9 +460,9 @@ export function buildFeaturedImageVisualBrief(input: {
 
   const style =
     input.contentType === "lab"
-      ? "photorealistic cinematic editorial image of a technical cyber lab environment"
+      ? "refined photorealistic editorial image of a real, tidy technical lab setup (for example network hardware, a terminal on a monitor, cables), minimal and premium"
       : input.contentType === "tutorial"
-        ? "photorealistic cinematic editorial image of a professional hands-on learning workspace"
+        ? "refined photorealistic editorial image of a calm professional workspace focused on the tool or technique being taught, minimal and premium"
         : ARTICLE_EDITORIAL_STYLE;
 
   const composition =
@@ -476,7 +476,7 @@ export function buildFeaturedImageVisualBrief(input: {
     subject,
     visualConcept,
     environment: pack.environment,
-    importantElements: pack.importantElements.slice(0, 5),
+    importantElements: pack.importantElements.slice(0, 3),
     mood: pack.mood,
     composition,
     style,
@@ -503,7 +503,7 @@ export function buildFeaturedImagePromptFromVisualBrief(
       "This is an editorial cybersecurity hero graphic, NOT corporate stock photography.",
       "The primary visual subject must be the cybersecurity event, technology, system or threat described by the article—not a generic person.",
       ARTICLE_HUMAN_GUIDANCE,
-      "Communicate the topic visually with layered technology and threat context; do not include prominent readable text, headlines, or UI copy inside the image.",
+      "Communicate the topic through one clear visual metaphor; do not include prominent readable text, headlines, or UI copy inside the image.",
     );
   }
 
@@ -517,11 +517,13 @@ export function buildFeaturedImagePromptFromVisualBrief(
     `Composition: ${brief.composition}.`,
     `Style direction: ${brief.style}.`,
     "Use realistic materials, believable lighting, and sophisticated professional composition.",
-    "Prefer dark modern technology aesthetic only when it fits the subject; do not force ransomware red styling on unrelated topics.",
-    "Subtle cyan, blue, or red security lighting is acceptable when appropriate.",
+    "Art direction: think Wired, Financial Times or The Record cover art, not a stock cyber collage. At most three visual elements; one idea, executed beautifully.",
+    "Colour palette: deep ink-navy or charcoal background with soft ultraviolet violet (#9D8CFF) and mint (#4FE3C1) accent light; use a single warm red/amber accent only if the story is about an active threat. Low saturation elsewhere, natural soft lighting, subtle film grain.",
+    "Leave the image calm and readable at small sizes (it is also used as a social preview card).",
     "Strict requirements: no watermark; no fake logos or branding; no illegible interface text; no invented statistics; no UI presented as factual evidence.",
     `Strictly avoid: ${brief.avoidElements.join("; ")}.`,
     "Do not use generic isometric 3D cybersecurity illustrations or decorative shield/icon collage unless the subject genuinely requires it.",
+    "Never include: hooded hackers or faceless silhouettes; floating padlocks, shields, checkmarks, fingerprints or warning-triangle icons; binary or matrix code rain; glowing world maps or network spiderwebs; flying envelopes; skulls; dramatic red alarm lighting; any letters, numbers, words or logos.",
     "Generate original imagery only.",
   );
 

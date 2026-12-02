@@ -1,4 +1,9 @@
 import {
+  hasEditorialMeta,
+  stripEditorialMetaFromHtml,
+  stripEditorialMetaFromText,
+} from "@/lib/agent/content/editorial-style-core";
+import {
   countKeyTakeawaysSections,
   dedupeKeyTakeawaysSections,
 } from "./draft-structure-core.ts";
@@ -74,7 +79,13 @@ export function articleNeedsDeterministicCleanup(input: {
       catalog: input.approvedInternalCatalog,
     });
 
-  return structureIssue || altIssue || Boolean(internalLinkIssue);
+  const editorialIssue = hasEditorialMeta([
+    input.draft.content,
+    input.draft.excerpt,
+    ...input.draft.keyTakeaways,
+  ]);
+
+  return structureIssue || altIssue || Boolean(internalLinkIssue) || editorialIssue;
 }
 
 export function applyArticleDeterministicCleanup(input: {
@@ -94,6 +105,25 @@ export function applyArticleDeterministicCleanup(input: {
   if (beforeStructureCount > 1) {
     content = dedupeKeyTakeawaysSections(content);
     changeSummary.push("Duplicate Key Takeaways sections merged into one canonical section");
+  }
+
+  let excerpt = input.draft.excerpt;
+  let keyTakeaways = input.draft.keyTakeaways;
+  const editorialContent = stripEditorialMetaFromHtml(content);
+  const editorialExcerpt = stripEditorialMetaFromText(excerpt);
+  const editorialTakeaways = keyTakeaways
+    .map((item) => stripEditorialMetaFromText(item))
+    .filter((item) => item.length > 0);
+  if (
+    editorialContent !== content ||
+    editorialExcerpt !== excerpt.trim() ||
+    editorialTakeaways.join("\n") !== keyTakeaways.join("\n")
+  ) {
+    content = editorialContent;
+    // Never blank the excerpt or takeaways entirely.
+    excerpt = editorialExcerpt || excerpt;
+    keyTakeaways = editorialTakeaways.length > 0 ? editorialTakeaways : keyTakeaways;
+    changeSummary.push("Removed research-pipeline wording and unlinked HCX references (editorial style)");
   }
 
   const structureChanged = content.trim() !== input.draft.content.trim();
@@ -153,6 +183,8 @@ export function applyArticleDeterministicCleanup(input: {
     draft: {
       ...input.draft,
       content,
+      excerpt,
+      keyTakeaways,
     },
     featuredImageAlt,
     changeSummary,
