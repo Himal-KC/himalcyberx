@@ -17,6 +17,7 @@ const STATIC_ROUTES: Array<{
   { path: "/tutorials", changeFrequency: "weekly", priority: 0.9 },
   { path: "/ai-security", changeFrequency: "weekly", priority: 0.8 },
   { path: "/about", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/authors/himal-kc", changeFrequency: "monthly", priority: 0.6 },
   { path: "/contact", changeFrequency: "monthly", priority: 0.6 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
