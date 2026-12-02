@@ -39,8 +39,31 @@ function applyInlineRemovals(value: string): string {
 /** Plain-text pointers to HCX content without a hyperlink. */
 const UNLINKED_HCX_REFERENCE = /\b(?:see|read|check)\s+(?:HCX|HimalCyberX)['’]s\b/i;
 
+function toPlain(html: string): string {
+  return html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/** Robotic section headings and their natural newsroom replacements. */
+const HEADING_REWRITES: Array<[RegExp, string]> = [
+  [/^evidence limits?(?: that matter)?$/i, "What is still unclear"],
+  [/^what is verified about (.+)$/i, "What we know about $1"],
+  [/^verified (?:facts|details)$/i, "What we know"],
+];
+
+function rewriteHeadings(html: string): string {
+  return html.replace(/<h([23])(\s[^>]*)?>([\s\S]*?)<\/h\1>/gi, (match, level: string, attrs: string | undefined, inner: string) => {
+    const text = toPlain(inner);
+    for (const [pattern, replacement] of HEADING_REWRITES) {
+      if (pattern.test(text)) {
+        return `<h${level}${attrs ?? ""}>${text.replace(pattern, replacement)}</h${level}>`;
+      }
+    }
+    return match;
+  });
+}
+
 export function findEditorialMetaPhrases(text: string): string[] {
-  const plain = text.replace(/<[^>]+>/g, " ");
+  const plain = toPlain(text);
   const found = new Set<string>();
   for (const pattern of META_PATTERNS) {
     const match = pattern.exec(plain);
@@ -52,7 +75,7 @@ export function findEditorialMetaPhrases(text: string): string[] {
 }
 
 function sentenceIsMeta(sentenceHtml: string): boolean {
-  const plain = sentenceHtml.replace(/<[^>]+>/g, " ");
+  const plain = toPlain(sentenceHtml);
   if (META_PATTERNS.some((pattern) => pattern.test(plain))) {
     return true;
   }
@@ -71,7 +94,7 @@ function cleanBlockInner(inner: string): string {
 
 /** Removes meta-language sentences from <p> and <li> blocks; drops emptied blocks. */
 export function stripEditorialMetaFromHtml(html: string): string {
-  const cleaned = html.replace(
+  const cleaned = rewriteHeadings(html).replace(
     /<(p|li)(\s[^>]*)?>([\s\S]*?)<\/\1>/gi,
     (match, tag: string, attrs: string | undefined, inner: string) => {
       const next = cleanBlockInner(inner);
@@ -86,7 +109,7 @@ export function stripEditorialMetaFromHtml(html: string): string {
   return cleaned
     .replace(/<(ul|ol)(\s[^>]*)?>\s*<\/\1>/gi, "")
     .replace(/<h([23])(\s[^>]*)?>[^<]*<\/h\1>\s*(?=<h[23][\s>]|$)/gi, (heading) =>
-      /evidence|limits|what is not known/i.test(heading) ? "" : heading,
+      /evidence|limits|what is not known|still unclear/i.test(heading) ? "" : heading,
     );
 }
 
