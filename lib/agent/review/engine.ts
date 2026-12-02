@@ -8,6 +8,13 @@ import {
   runDeterministicPreCheck,
 } from "@/lib/agent/review/build-context-core";
 import { buildDraftFingerprint } from "@/lib/agent/review/fingerprint-core";
+
+/**
+ * Reviews created before this time used older review rules (before the
+ * educational-content and editorial-voice guidance). They are not reused
+ * from cache, so unchanged drafts get a fresh review under current rules.
+ */
+const REVIEW_RULES_EFFECTIVE_AT = Date.parse("2026-12-02T03:30:00Z");
 import { reviewDraftWithOpenAi, repairSolReviewWithOpenAi } from "@/lib/agent/review/generate";
 import { loadReviewDraftSnapshot } from "@/lib/agent/review/load-draft";
 import {
@@ -140,7 +147,12 @@ export async function runAgentReview(
     agentRunId,
     fingerprint,
   );
-  if (cached.data) {
+  const cachedCreatedAt = Date.parse(
+    String((cached.data as { created_at?: string } | null)?.created_at ?? ""),
+  );
+  const cachedUnderCurrentRules =
+    Number.isNaN(cachedCreatedAt) || cachedCreatedAt >= REVIEW_RULES_EFFECTIVE_AT;
+  if (cached.data && cachedUnderCurrentRules) {
     const review = mapAgentReviewRowToRecord(cached.data, true);
     logReviewTrace("cache_hit", {
       agentRunId,

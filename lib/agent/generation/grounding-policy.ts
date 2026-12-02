@@ -30,7 +30,7 @@ Do not mention "HCX's guide/article" in plain text. Refer to related HimalCyberX
 
 Structure for ARTICLES (news and analysis):
 1. Lede (first paragraph, 2-3 sentences): what happened or what changed, who is affected, and why it matters now. Lead with the concrete news, e.g. a vendor retiring a feature, a CVE added to CISA KEV, an advisory released. Include the date when the evidence provides it.
-2. "What you need to know" or an at-a-glance list for vulnerabilities: CVE, product, severity/CVSS, exploitation status, fix status, key dates, only those supported by evidence.
+2. "What you need to know" or an at-a-glance list for vulnerabilities: CVE, product, severity/CVSS, exploitation status, fix status, key dates, only those supported by evidence. One fact per bullet, each bullet ending with a full stop. Write the product bullet as "Affected product: <exact product name from the evidence>." with nothing else in that bullet; put CVSS/severity in its own bullet.
 3. Context and analysis: how the attack or change works in practice, a realistic attack scenario when supported (for example adversary-in-the-middle phishing kits relaying one-time codes), and why defenders should care.
 4. "What to do now": a numbered, concrete action list for defenders. Name real settings, controls, or commands only when supported by evidence; otherwise give clear, standard defensive steps (inventory, exposure checks, patch or mitigate, monitor, verify).
 5. Optional short outlook/bottom line (2-3 sentences, no repetition of earlier points).

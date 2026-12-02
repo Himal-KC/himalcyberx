@@ -129,6 +129,12 @@ function trimNonProductRelationTail(clause: string): string {
       /\s+(?:are|is|were)\s+(?!affected\b)(?:listed|documented|noted|described|identified|available|provided|published|updated|summarized|outlined|shown|included|defined).*/i,
       "",
     )
+    // Stop at descriptive tails that follow a product name, e.g.
+    // "Drupal Core, which has a CVSS 9.8 score" or "Drupal Core has a CVSS 9.8".
+    .replace(
+      /\s*(?:,\s*(?:which|and|a|an|the|rated|with)\b|\s(?:has|have|had|carries|carry|scores?|scored|is rated|rated|received|receives|with a|with an)\b|\s*[(—–-]\s*CVSS\b|\s+CVSS\b|\s+severity\b).*/i,
+      "",
+    )
     .trim();
 }
 
@@ -155,7 +161,7 @@ export function collectForwardEntityClauses(sentence: string): string[] {
 
   const explicitMatch = sentence.match(RELATION_AFFECTED_PRODUCT_EXPLICIT_PATTERN);
   if (explicitMatch?.[1]) {
-    clauses.push(explicitMatch[1]);
+    clauses.push(trimNonProductRelationTail(explicitMatch[1]));
   }
 
   const versionsOfMatch = sentence.match(RELATION_AFFECTED_VERSIONS_OF_PATTERN);
@@ -165,7 +171,7 @@ export function collectForwardEntityClauses(sentence: string): string[] {
 
   const cveAffectsMatch = sentence.match(RELATION_CVE_AFFECTS_PATTERN);
   if (cveAffectsMatch?.[1]) {
-    clauses.push(cveAffectsMatch[1]);
+    clauses.push(trimNonProductRelationTail(cveAffectsMatch[1]));
   }
 
   return clauses;
