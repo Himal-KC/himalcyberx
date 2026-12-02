@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { AutoPublishTestRunButtons } from "@/components/admin/dashboard/AutoPublishTestRunButtons";
 import { AutoPublishRetryButton } from "@/components/admin/dashboard/AutoPublishRetryButton";
 import { focusRing } from "@/lib/page-data";
 
@@ -14,6 +15,7 @@ interface AutoPublishJobRow {
   published_url: string | null;
   agent_run_id: string | null;
   log: Array<{ at: string; step: string; ok: boolean; message: string }> | null;
+  dry_run?: boolean | null;
 }
 
 const typeLabel: Record<AutoPublishJobRow["content_type"], string> = {
@@ -35,10 +37,10 @@ async function loadRecentJobs(): Promise<{ jobs: AutoPublishJobRow[]; unavailabl
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("auto_publish_jobs")
-      .select("id, run_date, content_type, topic, step, status, last_error, published_url, agent_run_id, log")
+      .select("*")
       .order("run_date", { ascending: false })
       .order("content_type", { ascending: true })
-      .limit(9);
+      .limit(12);
 
     if (error) {
       return { jobs: [], unavailable: true };
@@ -80,6 +82,7 @@ export async function DashboardAutoPublish() {
               <li key={job.id} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <p className="font-tech text-[10px] uppercase tracking-[0.14em] text-hcx-text-secondary/70">
+                    {job.dry_run ? <span className="mr-1 rounded bg-hcx-cyan/15 px-1.5 py-0.5 text-hcx-cyan">TEST</span> : null}
                     {job.run_date} · {typeLabel[job.content_type]}
                     {job.status === "running" ? ` · step: ${job.step.replace("_", " ")}` : ""}
                   </p>
@@ -135,6 +138,7 @@ export async function DashboardAutoPublish() {
           })}
         </ul>
       )}
+      {!unavailable ? <AutoPublishTestRunButtons /> : null}
     </section>
   );
 }

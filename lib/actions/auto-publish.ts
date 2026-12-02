@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { pickRetryTopic } from "@/lib/auto-publish/runner";
+import { pickRetryTopic, pickTestRunTopic, sydneyDate } from "@/lib/auto-publish/runner";
 import { requireAdminAuth } from "@/lib/supabase/auth";
 import { createServiceServerClient, hasServiceRoleEnv } from "@/lib/supabase/service-server";
 
@@ -84,4 +84,66 @@ export async function retryAutoPublishJob(jobId: string): Promise<RetryAutoPubli
       ? "Queued: the draft will be cleaned, re-reviewed and published if it passes."
       : "Queued: a new topic will be researched.",
   };
+}
+
+/**
+ * Starts a test run: one piece goes through the full pipeline with the
+ * current rules but stops before publishing, so it can be inspected safely.
+ */
+export async function startAutoPublishTestRun(
+  contentType: "article" | "tutorial" | "lab",
+): Promise<RetryAutoPublishState> {
+  await requireAdminAuth();
+
+  if (!hasServiceRoleEnv()) {
+    return { ok: false, message: "SUPABASE_SERVICE_ROLE_KEY is not configured." };
+  }
+
+  const service = createServiceServerClient();
+  const { data: active, error: activeError } = await service
+    .from("auto_publish_jobs")
+    .select("id")
+    .eq("dry_run", true)
+    .eq("content_type", contentType)
+    .in("status", ["pending", "running"])
+    .limit(1);
+
+  if (activeError) {
+    return {
+      ok: false,
+      message: "Test runs are not set up yet. Run supabase/auto-publish-test-run.sql in Supabase first.",
+    };
+  }
+  if (active && active.length > 0) {
+    return { ok: false, message: "A test run for this type is already in progress." };
+  }
+
+  const topic = await pickTestRunTopic(service, contentType);
+  if (!topic) {
+    return { ok: false, message: "No unused topic is left for this type." };
+  }
+
+  const { error } = await service.from("auto_publish_jobs").insert({
+    run_date: sydneyDate(),
+    content_type: contentType,
+    topic,
+    tried_topics: [topic],
+    step: "research",
+    status: "pending",
+    dry_run: true,
+    last_error: "Test run queued from admin.",
+    log: [],
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      message: /dry_run|unique|duplicate/i.test(error.message)
+        ? "Test runs are not set up yet. Run supabase/auto-publish-test-run.sql in Supabase first."
+        : error.message,
+    };
+  }
+
+  revalidatePath("/admin");
+  return { ok: true, message: `Test run queued: "${topic}". It starts within 5 minutes.` };
 }
