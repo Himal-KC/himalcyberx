@@ -25,7 +25,7 @@ export const HIMAL_KC: AuthorProfile = {
     "He started HimalCyberX to turn new vulnerabilities, threat activity and attacker techniques into clear, practical guidance that defenders and learners can actually use, and to share hands-on labs for practising security skills safely.",
     "Alongside his studies he designs and builds the HimalCyberX platform himself, using Next.js, React, Node.js and Supabase. He reviews the site's research, tutorials and cyber labs before they are published.",
   ],
-  image: null,
+  image: "/authors/himal-kc.jpg",
   location: "Sydney, Australia",
   education: "Bachelor of Information Technology (Cyber Security), Kent Institute",
   knowsAbout: [
