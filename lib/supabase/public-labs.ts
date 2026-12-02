@@ -31,6 +31,7 @@ export interface PublicLabCard {
 
 export interface PublicLabDetail extends PublicLabCard {
   id: string;
+  featured_image_alt: string | null;
   updated_at: string | null;
   learning_objectives: string | null;
   requirements_tools: string | null;
@@ -61,6 +62,7 @@ function mapPublicLabDetail(row: Lab): PublicLabDetail {
   return {
     ...mapPublicLabCard(row),
     id: row.id,
+    featured_image_alt: row.featured_image_alt ?? null,
     updated_at: row.updated_at ?? null,
     learning_objectives: row.learning_objectives,
     requirements_tools: row.requirements_tools,
