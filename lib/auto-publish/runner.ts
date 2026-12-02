@@ -76,6 +76,8 @@ interface AutoPublishJob {
   topic_swaps: number;
   tried_topics: string[];
   log: AutoPublishLogEntry[];
+  /** Test run: full pipeline, but never publishes. */
+  dry_run?: boolean;
 }
 
 interface AutoPublishLogEntry {
@@ -247,6 +249,14 @@ async function pickTopic(
   return list.find(usable) ?? null;
 }
 
+/** Topic for an admin test run, chosen the same way as the daily run. */
+export async function pickTestRunTopic(
+  service: ServiceSupabase,
+  contentType: AgentContentType,
+): Promise<string | null> {
+  return pickTopic(service, contentType);
+}
+
 /** New topic for an admin retry; articles use well-covered evergreen topics. */
 export async function pickRetryTopic(
   service: ServiceSupabase,
@@ -266,14 +276,18 @@ async function ensureJobsForDate(
 ): Promise<string[]> {
   const { data: existing, error } = await service
     .from(JOBS_TABLE)
-    .select("content_type")
+    .select("*")
     .eq("run_date", date);
 
   if (error) {
     throw new Error(`Unable to read ${JOBS_TABLE}: ${error.message}`);
   }
 
-  const present = new Set((existing ?? []).map((row) => row.content_type as string));
+  const present = new Set(
+    (existing ?? [])
+      .filter((row) => row.dry_run !== true)
+      .map((row) => row.content_type as string),
+  );
   const created: string[] = [];
 
   for (const contentType of AUTO_PUBLISH_CONTENT_TYPES) {
@@ -592,6 +606,14 @@ async function runStep(
     }
 
     case "publish": {
+      if (job.dry_run) {
+        return {
+          next: "done",
+          status: "needs_review",
+          message:
+            "TEST RUN PASSED: the draft cleared every check and is ready to publish. Not published because this was a test.",
+        };
+      }
       const outcome = await runAgentContentPublication({ supabase, agentRunId: runId });
       if (!outcome.result.success) {
         return { next: "publish", retry: true, message: outcome.result.message };

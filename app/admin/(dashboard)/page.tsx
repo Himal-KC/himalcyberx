@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DashboardAutoPublish } from "@/components/admin/dashboard/DashboardAutoPublish";
+import { DashboardEditorialPolish } from "@/components/admin/dashboard/DashboardEditorialPolish";
 import { DashboardContentStatusOverview } from "@/components/admin/dashboard/DashboardContentStatusOverview";
 import { DashboardQuickActions } from "@/components/admin/dashboard/DashboardQuickActions";
 import { DashboardRecentContent } from "@/components/admin/dashboard/DashboardRecentContent";
@@ -35,6 +36,8 @@ export default async function AdminOverviewPage() {
       <DashboardStatsGrid stats={dashboard.stats} />
 
       <DashboardAutoPublish />
+
+      <DashboardEditorialPolish />
 
       <DashboardContentStatusOverview overview={dashboard.articleStatusOverview} />
 
