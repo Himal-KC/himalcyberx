@@ -112,6 +112,24 @@ interface SimpleState {
   reviewNotes?: string[];
   qualityScore?: number;
   image?: { url: string; alt: string };
+  usage?: AiUsage;
+}
+
+export interface AiUsage {
+  inputTokens: number;
+  outputTokens: number;
+  images: number;
+  calls: number;
+}
+
+function addUsage(state: SimpleState, delta: Partial<AiUsage>): AiUsage {
+  const current = state.usage ?? { inputTokens: 0, outputTokens: 0, images: 0, calls: 0 };
+  return {
+    inputTokens: current.inputTokens + (delta.inputTokens ?? 0),
+    outputTokens: current.outputTokens + (delta.outputTokens ?? 0),
+    images: current.images + (delta.images ?? 0),
+    calls: current.calls + (delta.calls ?? 0),
+  };
 }
 
 const MAX_SOURCE_CHARS = 3500;
@@ -194,7 +212,10 @@ async function callStructured<T>(input: {
   schema: z.ZodType<T>;
   name: string;
   maxOutputTokens: number;
-}): Promise<{ ok: true; value: T } | { ok: false; error: string }> {
+}): Promise<
+  | { ok: true; value: T; usage: { inputTokens: number; outputTokens: number } }
+  | { ok: false; error: string }
+> {
   try {
     const client = getOpenAiClient();
     const response = await client.responses.parse({
@@ -208,7 +229,12 @@ async function callStructured<T>(input: {
     if (!parsed) {
       return { ok: false, error: "The model returned no usable output." };
     }
-    return { ok: true, value: parsed };
+    const usage = (response as { usage?: { input_tokens?: number; output_tokens?: number } }).usage;
+    return {
+      ok: true,
+      value: parsed,
+      usage: { inputTokens: usage?.input_tokens ?? 0, outputTokens: usage?.output_tokens ?? 0 },
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { ok: false, error: `OpenAI request failed: ${message.slice(0, 300)}` };
@@ -523,7 +549,12 @@ ${describeSources(state.sources)}`,
     return { next: "generate", retry: true, message: result.error };
   }
 
-  await saveState(service, job.agent_run_id ?? "", { ...state, draft: result.value as SimpleDraft, reviewNotes: [] }, { stage: "fact_check" });
+  await saveState(
+    service,
+    job.agent_run_id ?? "",
+    { ...state, draft: result.value as SimpleDraft, reviewNotes: [], usage: addUsage(state, { ...result.usage, calls: 1 }) },
+    { stage: "fact_check" },
+  );
   return {
     next: "review",
     message: `Draft written: "${result.value.title}".`,
@@ -620,6 +651,7 @@ ${describeSources(state.sources)}`,
     draft: corrected,
     reviewNotes: notes,
     qualityScore: Math.round(review.qualityScore),
+    usage: addUsage(state, { ...result.usage, calls: 1 }),
   });
 
   const summary = `Fact-check pass ${passes}: quality ${Math.round(review.qualityScore)}, ${fixedCount} fixes applied${
@@ -695,6 +727,7 @@ async function stepImage(service: ServiceSupabase, job: SimpleJob, state: Simple
   await saveState(service, job.agent_run_id ?? "", {
     ...state,
     image: { url: uploaded.data.publicUrl, alt: state.draft.imageAlt.slice(0, 200) },
+    usage: addUsage(state, { images: 1, calls: 1 }),
   }, { stage: "saving" });
   return { next: "publish", message: "Cover image created." };
 }

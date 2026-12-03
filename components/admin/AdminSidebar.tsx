@@ -46,7 +46,7 @@ export function AdminSidebar({
                       aria-current={active ? "page" : undefined}
                       className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${focusRing} ${
                         active
-                          ? "bg-white text-[#2a2070] shadow-[0_8px_20px_-10px_rgba(0,0,0,0.6)]"
+                          ? "bg-white text-[#0f3d32] shadow-[0_8px_20px_-10px_rgba(0,0,0,0.6)]"
                           : "text-white/75 hover:bg-white/10 hover:text-white"
                       }`}
                     >
@@ -54,7 +54,7 @@ export function AdminSidebar({
                         href={item.href}
                         className={`shrink-0 ${
                           active
-                            ? "text-[#5b4bd6]"
+                            ? "text-[#17a57e]"
                             : "text-white/60 group-hover:text-white"
                         }`}
                       />

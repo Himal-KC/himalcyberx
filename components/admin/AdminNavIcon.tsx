@@ -1,5 +1,6 @@
 const iconPaths: Record<string, string> = {
   "/admin": "M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10",
+  "/admin/review": "M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9",
   "/admin/analytics": "M4 20V10M10 20V4M16 20v-7M22 20H2",
   "/admin/articles": "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7",
   "/admin/agent": "M12 3v3M8 8h8a3 3 0 013 3v5a3 3 0 01-3 3H8a3 3 0 01-3-3v-5a3 3 0 013-3zM9.5 13h.01M14.5 13h.01M2 13v2M22 13v2",

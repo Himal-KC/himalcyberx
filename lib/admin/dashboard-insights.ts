@@ -48,7 +48,13 @@ export interface DashboardInsights {
   newSubscribers14: number;
   pipeline: Array<{ key: string; label: string; count: number }>;
   goal: { published: number; target: number; month: string };
+  aiUsage: { inputTokens: number; outputTokens: number; images: number; calls: number; pieces: number };
+  aiAlert: { kind: "credit" | "auth" | "rate"; message: string; at: string | null } | null;
 }
+
+const CREDIT_PATTERN = /no credits remaining|insufficient_quota|exceeded your current quota|billing/i;
+const AUTH_PATTERN = /\b401\b|invalid api key|incorrect api key/i;
+const RATE_PATTERN = /\b429\b|rate limit/i;
 
 const SYDNEY = "Australia/Sydney";
 
@@ -182,7 +188,31 @@ export async function getDashboardInsights(): Promise<DashboardInsights> {
     log: Array<{ message?: string }> | null;
     updated_at: string | null;
   };
-  const jobs = ((jobsResult.data ?? []) as JobRow[]).filter((job) => job.dry_run !== true);
+  const allJobs = (jobsResult.data ?? []) as Array<JobRow & { log: Array<{ message?: string; at?: string; ok?: boolean }> | null }>;
+  const jobs = allJobs.filter((job) => job.dry_run !== true);
+
+  // Most recent AI-provider error in the last 2 days, unless something succeeded after it.
+  let aiAlert: DashboardInsights["aiAlert"] = null;
+  const recentEntries = allJobs
+    .flatMap((job) => (Array.isArray(job.log) ? job.log : []))
+    .filter((entry) => entry.at && Date.parse(entry.at) > Date.now() - 2 * 86_400_000)
+    .sort((a, b) => Date.parse(b.at ?? "") - Date.parse(a.at ?? ""));
+  for (const entry of recentEntries) {
+    const message = String(entry.message ?? "");
+    if (entry.ok && /draft written|fact-check pass|cover image created|published/i.test(message)) break;
+    if (CREDIT_PATTERN.test(message)) {
+      aiAlert = { kind: "credit", message: "OpenAI has no credit left, so nothing can be written or published.", at: entry.at ?? null };
+      break;
+    }
+    if (AUTH_PATTERN.test(message)) {
+      aiAlert = { kind: "auth", message: "The AI provider rejected the API key.", at: entry.at ?? null };
+      break;
+    }
+    if (RATE_PATTERN.test(message)) {
+      aiAlert = { kind: "rate", message: "The AI provider is rate-limiting requests; jobs will retry.", at: entry.at ?? null };
+      break;
+    }
+  }
   const toJob = (job: JobRow): InsightJob => ({
     id: job.id,
     type: job.content_type,
@@ -221,6 +251,23 @@ export async function getDashboardInsights(): Promise<DashboardInsights> {
   ];
 
   const month = today.slice(0, 7);
+  const { data: runs } = await supabase
+    .from("agent_runs")
+    .select("generation_metadata")
+    .gte("created_at", new Date(`${month}-01T00:00:00Z`).toISOString())
+    .limit(500);
+  const aiUsage = { inputTokens: 0, outputTokens: 0, images: 0, calls: 0, pieces: 0 };
+  for (const run of runs ?? []) {
+    const usage = ((run.generation_metadata as Record<string, unknown> | null)?.simplePublisher as
+      | { usage?: { inputTokens?: number; outputTokens?: number; images?: number; calls?: number } }
+      | undefined)?.usage;
+    if (!usage) continue;
+    aiUsage.inputTokens += usage.inputTokens ?? 0;
+    aiUsage.outputTokens += usage.outputTokens ?? 0;
+    aiUsage.images += usage.images ?? 0;
+    aiUsage.calls += usage.calls ?? 0;
+    aiUsage.pieces += 1;
+  }
   const [year, monthNumber] = month.split("-").map(Number);
   const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
 
@@ -260,6 +307,8 @@ export async function getDashboardInsights(): Promise<DashboardInsights> {
     },
     newSubscribers14: subscriberDays.length,
     pipeline,
+    aiUsage,
+    aiAlert,
     goal: {
       published: published.filter((item) => item.day.startsWith(month)).length,
       target: daysInMonth * 3,

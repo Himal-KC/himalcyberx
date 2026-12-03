@@ -8,7 +8,7 @@ import { focusRing } from "@/lib/page-data";
 export const adminCard =
   "rounded-3xl border border-hcx-border bg-hcx-card/70 shadow-[0_1px_0_rgba(255,255,255,0.03)_inset]";
 
-export const adminPrimaryButton = `inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#9D8CFF] to-[#6c5ce7] px-4 py-2 text-sm font-semibold text-white shadow-[0_10px_30px_-12px_rgba(157,140,255,0.8)] transition hover:brightness-110 ${focusRing}`;
+export const adminPrimaryButton = `inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4FE3C1] to-[#22b892] px-4 py-2 text-sm font-semibold text-[#04130e] shadow-[0_10px_30px_-12px_rgba(79,227,193,0.8)] transition hover:brightness-110 ${focusRing}`;
 
 export const adminSecondaryButton = `inline-flex items-center gap-1.5 rounded-full border border-hcx-border bg-hcx-card/60 px-4 py-2 text-sm font-medium text-hcx-text-secondary transition hover:border-hcx-cyan/40 hover:text-hcx-text ${focusRing}`;
 
@@ -58,17 +58,17 @@ export interface AdminStat {
 function StatBody({ stat }: { stat: AdminStat }) {
   return (
     <>
-      <p className={`text-xs ${stat.highlight ? "text-white/80" : "text-hcx-text-secondary"}`}>{stat.label}</p>
-      <p className={`mt-2 text-3xl font-semibold tracking-tight tabular-nums ${stat.highlight ? "text-white" : "text-hcx-text"}`}>
+      <p className={`text-xs ${stat.highlight ? "text-[#04130e]/70" : "text-hcx-text-secondary"}`}>{stat.label}</p>
+      <p className={`mt-2 text-3xl font-semibold tracking-tight tabular-nums ${stat.highlight ? "text-[#04130e]" : "text-hcx-text"}`}>
         {stat.value}
       </p>
       {stat.spark ? (
         <div className="mt-2">
-          <Sparkline values={stat.spark} color={stat.highlight ? "#ffffff" : stat.color ?? "#9D8CFF"} />
+          <Sparkline values={stat.spark} color={stat.highlight ? "#04130e" : stat.color ?? "#4FE3C1"} />
         </div>
       ) : null}
       {stat.note ? (
-        <p className={`mt-1 text-[11px] ${stat.highlight ? "text-white/75" : "text-hcx-text-secondary/80"}`}>{stat.note}</p>
+        <p className={`mt-1 text-[11px] ${stat.highlight ? "text-[#04130e]/65" : "text-hcx-text-secondary/80"}`}>{stat.note}</p>
       ) : null}
     </>
   );
@@ -79,7 +79,7 @@ export function AdminStatGrid({ stats }: { stats: AdminStat[] }) {
     <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {stats.map((stat) => {
         const className = stat.highlight
-          ? `relative block overflow-hidden rounded-3xl bg-gradient-to-br from-[#9D8CFF] via-[#7d6cf5] to-[#5b4bd6] p-4 shadow-[0_20px_60px_-24px_rgba(157,140,255,0.6)] sm:p-5`
+          ? `relative block overflow-hidden rounded-3xl bg-gradient-to-br from-[#4FE3C1] via-[#2fcf9f] to-[#17a57e] p-4 shadow-[0_20px_60px_-24px_rgba(79,227,193,0.6)] sm:p-5`
           : `${adminCard} block p-4 sm:p-5`;
         return stat.href ? (
           <Link key={stat.label} href={stat.href} className={`${className} transition-transform hover:-translate-y-0.5 ${focusRing}`}>

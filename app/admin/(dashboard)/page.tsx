@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import {
+  AiUsageCard,
   ContentMixCard,
   DashboardKpiCards,
   MonthlyGoalCard,
@@ -7,6 +8,7 @@ import {
   LiveJobCard,
   PublisherHealthCard,
   PublishingCalendar,
+  ReviewDeskTeaser,
   ReadersByCountryCard,
   TodayAgendaCard,
   TodayHighlightCard,
@@ -21,6 +23,7 @@ import { DashboardRecentMessages } from "@/components/admin/dashboard/DashboardR
 import { DashboardRecentSubscribers } from "@/components/admin/dashboard/DashboardRecentSubscribers";
 import { DashboardScheduledContent } from "@/components/admin/dashboard/DashboardScheduledContent";
 import { getDashboardInsights } from "@/lib/admin/dashboard-insights";
+import { getReviewQueue } from "@/lib/admin/review-desk";
 import { getAdminDashboardData } from "@/lib/supabase/admin-queries";
 
 export const metadata: Metadata = {
@@ -29,7 +32,11 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminOverviewPage() {
-  const [dashboard, insights] = await Promise.all([getAdminDashboardData(), getDashboardInsights()]);
+  const [dashboard, insights, reviewQueue] = await Promise.all([
+    getAdminDashboardData(),
+    getDashboardInsights(),
+    getReviewQueue(),
+  ]);
 
   return (
     <div className="space-y-5">
@@ -70,9 +77,14 @@ export default async function AdminOverviewPage() {
         <div className="md:grid md:grid-cols-2 md:gap-4 xl:col-span-6">
           <MonthlyGoalCard insights={insights} />
           <div className="mt-4 md:mt-0">
-            <ContentMixCard insights={insights} />
+            <AiUsageCard insights={insights} />
           </div>
         </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <ContentMixCard insights={insights} />
+        <ReviewDeskTeaser count={reviewQueue.length} latest={reviewQueue[0]?.title ?? null} />
       </div>
 
       <DashboardAutoPublish />
