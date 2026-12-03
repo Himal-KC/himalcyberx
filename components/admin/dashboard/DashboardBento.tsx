@@ -11,8 +11,8 @@ import { Sparkline } from "@/components/admin/ui/Sparkline";
  */
 
 const TYPE_META: Record<InsightContentType, { label: string; color: string; dot: string }> = {
-  article: { label: "Articles", color: "#9D8CFF", dot: "bg-hcx-cyan" },
-  tutorial: { label: "Tutorials", color: "#4FE3C1", dot: "bg-hcx-green" },
+  article: { label: "Articles", color: "#4FE3C1", dot: "bg-hcx-cyan" },
+  tutorial: { label: "Tutorials", color: "#9D8CFF", dot: "bg-[#9D8CFF]" },
   lab: { label: "Labs", color: "#ffb020", dot: "bg-hcx-orange" },
 };
 
@@ -82,7 +82,7 @@ export function DashboardKpiCards({
       badge: <ChangeBadge current={insights.views.last7} previous={insights.views.previous7} />,
       href: "/admin/analytics",
       spark: insights.sparks.views,
-      color: "#9D8CFF",
+      color: "#4FE3C1",
     },
     {
       label: "Published content",
@@ -107,7 +107,7 @@ export function DashboardKpiCards({
       note: "Last 20 articles",
       href: "/admin/articles",
       spark: insights.sparks.quality,
-      color: "#c9c0ff",
+      color: "#a7f3d0",
     },
   ];
 
@@ -138,7 +138,7 @@ export function DashboardKpiCards({
 
 export function PipelineRow({ insights }: { insights: DashboardInsights }) {
   const max = Math.max(1, ...insights.pipeline.map((stage) => stage.count));
-  const colors = ["#c9c0ff", "#9D8CFF", "#7d6cf5", "#ffb020", "#4FE3C1"];
+  const colors = ["#a7f3d0", "#4FE3C1", "#2fcf9f", "#ffb020", "#4FE3C1"];
   return (
     <section className={card} aria-label="Auto-publisher pipeline">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -198,7 +198,7 @@ export function MonthlyGoalCard({ insights }: { insights: DashboardInsights }) {
           <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
             <defs>
               <linearGradient id="hcx-goal" x1="0" x2="1" y1="0" y2="1">
-                <stop offset="0%" stopColor="#9D8CFF" />
+                <stop offset="0%" stopColor="#4FE3C1" />
                 <stop offset="100%" stopColor="#4FE3C1" />
               </linearGradient>
             </defs>
@@ -237,7 +237,7 @@ function Gauge({ value }: { value: number | null }) {
     <svg viewBox="0 0 128 72" className="h-20 w-36" aria-hidden="true">
       <defs>
         <linearGradient id="hcx-gauge" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0%" stopColor="#6c5ce7" />
+          <stop offset="0%" stopColor="#22b892" />
           <stop offset="100%" stopColor="#4FE3C1" />
         </linearGradient>
       </defs>
@@ -293,9 +293,9 @@ export function PublisherHealthCard({ insights }: { insights: DashboardInsights 
 /* ------------------------------------------------------ Highlight card */
 
 const STATUS_DOT: Record<InsightJob["status"], string> = {
-  pending: "bg-white/35",
-  running: "bg-white animate-pulse",
-  published: "bg-hcx-green",
+  pending: "bg-[#04130e]/30",
+  running: "bg-[#04130e] animate-pulse",
+  published: "bg-white",
   needs_review: "bg-hcx-orange",
   failed: "bg-hcx-red",
 };
@@ -305,23 +305,23 @@ export function TodayHighlightCard({ insights }: { insights: DashboardInsights }
   const total = Math.max(3, insights.todayJobs.length);
   return (
     <section
-      className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#9D8CFF] via-[#7d6cf5] to-[#5b4bd6] p-5 text-white shadow-[0_20px_60px_-20px_rgba(157,140,255,0.55)]"
+      className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#4FE3C1] via-[#2fcf9f] to-[#17a57e] p-5 text-[#04130e] shadow-[0_20px_60px_-20px_rgba(79,227,193,0.55)]"
       aria-label="Today's publishing"
     >
-      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
+      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/25 blur-2xl" />
       <div className="relative flex items-start justify-between">
         <h2 className="text-sm font-semibold">
           Today&apos;s
           <br />
           publishing
         </h2>
-        <Link href="#auto-publisher" className={`grid h-7 w-7 place-items-center rounded-full bg-white/20 text-white hover:bg-white/30 ${focusRing}`} aria-label="Open the auto-publisher">
+        <Link href="#auto-publisher" className={`grid h-7 w-7 place-items-center rounded-full bg-[#04130e]/10 text-[#04130e] hover:bg-[#04130e]/20 ${focusRing}`} aria-label="Open the auto-publisher">
           ↗
         </Link>
       </div>
       <ul className="relative mt-4 space-y-1.5 text-xs">
         {insights.todayJobs.length === 0 ? (
-          <li className="text-white/80">Jobs start shortly after midnight.</li>
+          <li className="text-[#04130e]/70">Jobs start shortly after midnight.</li>
         ) : (
           insights.todayJobs.slice(0, 3).map((job) => (
             <li key={job.id} className="flex items-center gap-2">
@@ -334,9 +334,9 @@ export function TodayHighlightCard({ insights }: { insights: DashboardInsights }
       <div className="relative mt-5 flex items-end gap-2">
         <p className="text-5xl font-semibold tracking-tight tabular-nums">
           {done}
-          <span className="text-2xl text-white/70">/{total}</span>
+          <span className="text-2xl text-[#04130e]/60">/{total}</span>
         </p>
-        <p className="mb-1.5 text-[11px] leading-tight text-white/80">
+        <p className="mb-1.5 text-[11px] leading-tight text-[#04130e]/70">
           published
           <br />
           today
@@ -421,7 +421,7 @@ export function ReadersByCountryCard({ insights }: { insights: DashboardInsights
                 <span className="tabular-nums text-hcx-text-secondary">{formatNumber(row.value)}</span>
               </div>
               <div className="mt-1 h-1.5 rounded-full bg-hcx-border">
-                <div className="h-1.5 rounded-full bg-gradient-to-r from-[#6c5ce7] to-[#9D8CFF]" style={{ width: `${Math.max(4, (row.value / max) * 100)}%` }} />
+                <div className="h-1.5 rounded-full bg-gradient-to-r from-[#22b892] to-[#4FE3C1]" style={{ width: `${Math.max(4, (row.value / max) * 100)}%` }} />
               </div>
             </li>
           ))}
@@ -456,7 +456,7 @@ export function WeeklyPublishingChart({ insights }: { insights: DashboardInsight
               <div
                 className={`w-full max-w-10 rounded-full ${
                   week.current
-                    ? "bg-gradient-to-t from-[#5b4bd6] to-[#9D8CFF] shadow-[0_10px_30px_-8px_rgba(157,140,255,0.7)]"
+                    ? "bg-gradient-to-t from-[#17a57e] to-[#4FE3C1] shadow-[0_10px_30px_-8px_rgba(79,227,193,0.7)]"
                     : "bg-[repeating-linear-gradient(135deg,rgba(169,163,199,0.16)_0_4px,rgba(169,163,199,0.06)_4px_8px)]"
                 }`}
                 style={{ height: `${height}%` }}
@@ -557,7 +557,7 @@ const STATUS_TEXT: Record<InsightJob["status"], { label: string; className: stri
 
 export function TodayAgendaCard({ insights }: { insights: DashboardInsights }) {
   return (
-    <section className="rounded-3xl border border-hcx-border bg-[#0d0b1c] p-5" aria-label="Today's agenda">
+    <section className="rounded-3xl border border-hcx-border bg-[#0e0f12] p-5" aria-label="Today's agenda">
       <div className="flex items-center justify-between">
         <h2 className={cardTitle}>Today&apos;s agenda</h2>
         <span className="text-[11px] text-hcx-text-secondary">Sydney time</span>
@@ -677,5 +677,99 @@ export function ContentMixCard({ insights }: { insights: DashboardInsights }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/* ------------------------------------------------------------ AI usage */
+
+export function AiUsageCard({ insights }: { insights: DashboardInsights }) {
+  const { aiUsage, aiAlert } = insights;
+  const tokens = aiUsage.inputTokens + aiUsage.outputTokens;
+  const inputShare = tokens > 0 ? (aiUsage.inputTokens / tokens) * 100 : 0;
+  return (
+    <section className={card} aria-label="AI usage">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 className={cardTitle}>AI usage</h2>
+          <p className={cardSub}>{insights.goal.month} · auto-publisher</p>
+        </div>
+        {aiAlert ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-hcx-red/15 px-2 py-0.5 text-[10px] font-semibold text-hcx-red">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-hcx-red" />
+            Action needed
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-hcx-green/15 px-2 py-0.5 text-[10px] font-semibold text-hcx-green">
+            <span className="h-1.5 w-1.5 rounded-full bg-hcx-green" />
+            Healthy
+          </span>
+        )}
+      </div>
+
+      {aiAlert ? (
+        <div className="mt-4 rounded-2xl border border-hcx-red/40 bg-hcx-red/10 p-3">
+          <p className="text-sm font-medium text-hcx-text">{aiAlert.message}</p>
+          {aiAlert.kind === "credit" ? (
+            <a
+              href="https://platform.openai.com/settings/organization/billing/overview"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`mt-2 inline-block text-xs font-semibold text-hcx-red hover:underline ${focusRing}`}
+            >
+              Top up OpenAI credit ↗
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+
+      <p className="mt-4 text-3xl font-semibold tracking-tight text-hcx-text tabular-nums">{formatNumber(tokens)}</p>
+      <p className="text-xs text-hcx-text-secondary">tokens this month</p>
+      <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-hcx-border" aria-hidden="true">
+        <div className="h-full bg-hcx-cyan" style={{ width: `${inputShare}%` }} />
+        <div className="h-full bg-[#9D8CFF]" style={{ width: `${100 - inputShare}%` }} />
+      </div>
+      <div className="mt-2 flex justify-between text-[11px] text-hcx-text-secondary">
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-hcx-cyan" />Read {formatNumber(aiUsage.inputTokens)}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#9D8CFF]" />Written {formatNumber(aiUsage.outputTokens)}</span>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+        {[
+          { label: "pieces", value: aiUsage.pieces },
+          { label: "AI calls", value: aiUsage.calls },
+          { label: "images", value: aiUsage.images },
+        ].map((item) => (
+          <div key={item.label} className="rounded-xl border border-hcx-border bg-hcx-bg/50 p-2">
+            <p className="text-sm font-semibold text-hcx-text tabular-nums">{item.value}</p>
+            <p className="text-[10px] text-hcx-text-secondary">{item.label}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------- Review teaser */
+
+export function ReviewDeskTeaser({ count, latest }: { count: number; latest: string | null }) {
+  return (
+    <Link
+      href="/admin/review"
+      className={`${card} group flex flex-col justify-between transition-transform hover:-translate-y-0.5 ${focusRing}`}
+    >
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className={cardTitle}>Review Desk</h2>
+          <p className={cardSub}>Drafts waiting for your sign-off</p>
+        </div>
+        <span className="grid h-7 w-7 place-items-center rounded-full border border-hcx-border text-hcx-text-secondary group-hover:text-hcx-cyan">↗</span>
+      </div>
+      <div className="mt-6 flex items-end gap-3">
+        <p className="text-5xl font-semibold tracking-tight text-hcx-text tabular-nums">{count}</p>
+        <p className="mb-2 text-xs text-hcx-text-secondary">{count === 1 ? "draft" : "drafts"} to review</p>
+      </div>
+      <p className="mt-3 line-clamp-1 text-xs text-hcx-text-secondary">
+        {latest ? `Latest: ${latest}` : "All caught up."}
+      </p>
+    </Link>
   );
 }

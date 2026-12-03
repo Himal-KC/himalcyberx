@@ -6,6 +6,7 @@ export interface AdminNavItem {
 
 export const adminNavItems: AdminNavItem[] = [
   { label: "Overview", href: "/admin", group: "Workspace" },
+  { label: "Review Desk", href: "/admin/review", group: "Workspace" },
   { label: "Analytics", href: "/admin/analytics", group: "Workspace" },
   { label: "Articles", href: "/admin/articles", group: "Content" },
   { label: "HCX Agent", href: "/admin/agent", group: "Workspace" },

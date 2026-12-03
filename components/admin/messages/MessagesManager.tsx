@@ -369,7 +369,7 @@ export function MessagesManager({ messages, replies }: MessagesManagerProps) {
   );
 }
 
-const AVATAR_COLORS = ["#9D8CFF", "#4FE3C1", "#ffb020", "#ff7aa8", "#7dd3fc"];
+const AVATAR_COLORS = ["#4FE3C1", "#4FE3C1", "#ffb020", "#ff7aa8", "#7dd3fc"];
 
 function SenderAvatar({ name, unread }: { name: string; unread: boolean }) {
   const initials =

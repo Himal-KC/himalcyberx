@@ -21,16 +21,17 @@ export function AdminShell({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-hcx-bg text-hcx-text lg:bg-[linear-gradient(165deg,#8b7bff_0%,#5b4bd6_42%,#2a2070_100%)] lg:bg-fixed">
-      <div className="flex min-h-screen lg:p-3 lg:pl-0">
-        <aside className="hidden w-64 shrink-0 text-white lg:block">
-          <div className="sticky top-0 flex h-screen flex-col">
+    <div className="hcx-admin-theme min-h-screen bg-hcx-bg text-hcx-text lg:bg-[radial-gradient(1200px_600px_at_80%_-10%,rgba(79,227,193,0.10),transparent_60%),radial-gradient(900px_500px_at_-10%_110%,rgba(79,227,193,0.06),transparent_60%),#060607] lg:bg-fixed">
+      <div className="flex min-h-screen lg:p-3">
+        <div className="hcx-admin-window flex min-w-0 flex-1 lg:rounded-[28px] lg:border lg:border-[rgba(79,227,193,0.22)] lg:bg-[#0b0c0e] lg:shadow-[0_0_0_1px_rgba(255,255,255,0.02),0_0_40px_-10px_rgba(79,227,193,0.25),0_40px_120px_-40px_rgba(0,0,0,0.9)]">
+        <aside className="hidden w-64 shrink-0 border-r border-white/[0.06] bg-[#0e0f12] text-white lg:block lg:rounded-l-[28px]">
+          <div className="sticky top-3 flex h-[calc(100vh-1.5rem)] flex-col">
             <div className="flex h-16 items-center px-5">
               <Link href="/admin" className={`flex items-center gap-2.5 ${focusRing}`}>
-                <HCXLogoIcon className="shrink-0 text-white" />
+                <HCXLogoIcon className="shrink-0 text-hcx-cyan" />
                 <span className="leading-tight">
                   <span className="block text-sm font-semibold tracking-tight text-white">
-                    Himal<span className="text-[#c9c0ff]">CyberX</span>
+                    Himal<span className="text-hcx-cyan">CyberX</span>
                   </span>
                   <span className="block font-tech text-[10px] uppercase tracking-[0.16em] text-white/60">
                     Admin console
@@ -46,7 +47,7 @@ export function AdminShell({
                 href="/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`flex items-center justify-between rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white/20 hover:text-white ${focusRing}`}
+                className={`flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-white/80 transition-colors hover:border-hcx-cyan/40 hover:text-white ${focusRing}`}
               >
                 View live site
                 <span aria-hidden="true">↗</span>
@@ -64,7 +65,7 @@ export function AdminShell({
         )}
 
         <aside
-          className={`fixed inset-y-0 left-0 z-50 w-72 bg-[linear-gradient(165deg,#8b7bff_0%,#5b4bd6_42%,#2a2070_100%)] text-white transition-transform duration-200 lg:hidden ${
+          className={`fixed inset-y-0 left-0 z-50 w-72 border-r border-white/10 bg-[#0e0f12] text-white transition-transform duration-200 lg:hidden ${
             mobileNavOpen ? "translate-x-0" : "-translate-x-full"
           }`}
           aria-hidden={!mobileNavOpen}
@@ -72,10 +73,10 @@ export function AdminShell({
           <div className="flex h-full flex-col">
             <div className="flex h-16 items-center justify-between px-4">
               <Link href="/admin" className={`flex items-center gap-2.5 ${focusRing}`}>
-                <HCXLogoIcon className="shrink-0 text-white" />
+                <HCXLogoIcon className="shrink-0 text-hcx-cyan" />
                 <span className="leading-tight">
                   <span className="block text-sm font-semibold tracking-tight text-white">
-                    Himal<span className="text-[#c9c0ff]">CyberX</span>
+                    Himal<span className="text-hcx-cyan">CyberX</span>
                   </span>
                   <span className="block font-tech text-[10px] uppercase tracking-[0.16em] text-white/60">
                     Admin console
@@ -100,8 +101,8 @@ export function AdminShell({
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col bg-hcx-bg lg:overflow-clip lg:rounded-[28px] lg:border lg:border-white/10 lg:shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)]">
-          <header className="sticky top-0 z-30 border-b border-hcx-border bg-hcx-bg/90 backdrop-blur-lg lg:top-0">
+        <div className="flex min-w-0 flex-1 flex-col bg-hcx-bg lg:overflow-clip lg:rounded-r-[28px] lg:bg-transparent">
+          <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-hcx-bg/85 backdrop-blur-xl lg:bg-[#0b0c0e]/85">
             <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
               <div className="flex items-center gap-3">
                 <button
@@ -138,6 +139,7 @@ export function AdminShell({
           </header>
 
           <main className="hcx-admin-main flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10">{children}</main>
+        </div>
         </div>
       </div>
     </div>
