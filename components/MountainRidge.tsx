@@ -5,7 +5,7 @@ interface MountainRidgeProps {
 /**
  * Himalayan ridge line used as the HimalCyberX signature divider.
  * Two layered peaks: a soft filled back range and a crisp front ridge
- * with a gradient stroke that shifts from violet to mint.
+ * with a gradient stroke that shifts from green to teal.
  */
 export function MountainRidge({ className }: MountainRidgeProps) {
   return (
@@ -18,15 +18,15 @@ export function MountainRidge({ className }: MountainRidgeProps) {
     >
       <defs>
         <linearGradient id="hcx-ridge-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#9D8CFF" stopOpacity="0.10" />
-          <stop offset="100%" stopColor="#9D8CFF" stopOpacity="0" />
+          <stop offset="0%" stopColor="#00ff8c" stopOpacity="0.10" />
+          <stop offset="100%" stopColor="#00ff8c" stopOpacity="0" />
         </linearGradient>
         <linearGradient id="hcx-ridge-stroke" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#9D8CFF" stopOpacity="0" />
-          <stop offset="20%" stopColor="#9D8CFF" stopOpacity="0.55" />
+          <stop offset="0%" stopColor="#00ff8c" stopOpacity="0" />
+          <stop offset="20%" stopColor="#00ff8c" stopOpacity="0.55" />
           <stop offset="55%" stopColor="#4FE3C1" stopOpacity="0.45" />
-          <stop offset="85%" stopColor="#9D8CFF" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="#9D8CFF" stopOpacity="0" />
+          <stop offset="85%" stopColor="#00ff8c" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#00ff8c" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path

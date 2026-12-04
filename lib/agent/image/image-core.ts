@@ -518,7 +518,7 @@ export function buildFeaturedImagePromptFromVisualBrief(
     `Style direction: ${brief.style}.`,
     "Use realistic materials, believable lighting, and sophisticated professional composition.",
     "Art direction: think Wired, Financial Times or The Record cover art, not a stock cyber collage. At most three visual elements; one idea, executed beautifully.",
-    "Colour palette: deep ink-navy or charcoal background with soft ultraviolet violet (#9D8CFF) and mint (#4FE3C1) accent light; use a single warm red/amber accent only if the story is about an active threat. Low saturation elsewhere, natural soft lighting, subtle film grain.",
+    "Colour palette: near-black background with neon terminal-green (#00ff8c) accent light and a hint of teal (#4FE3C1); use a single warm red/amber accent only if the story is about an active threat. Low saturation elsewhere, natural soft lighting, subtle film grain.",
     "Leave the image calm and readable at small sizes (it is also used as a social preview card).",
     "Strict requirements: no watermark; no fake logos or branding; no illegible interface text; no invented statistics; no UI presented as factual evidence.",
     `Strictly avoid: ${brief.avoidElements.join("; ")}.`,

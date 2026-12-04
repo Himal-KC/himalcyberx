@@ -52,8 +52,8 @@ const iconMap = {
 
 const gridPattern = {
   backgroundImage: `
-    linear-gradient(rgba(169,163,199,0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(169,163,199,0.05) 1px, transparent 1px)
+    linear-gradient(rgba(143,191,166,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(143,191,166,0.05) 1px, transparent 1px)
   `,
   backgroundSize: "20px 20px",
 };

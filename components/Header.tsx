@@ -59,7 +59,7 @@ export function Header() {
             <span className="text-[15px] font-bold tracking-tight sm:text-base">
               <span className="text-hcx-text">Himal</span>
               <span className="text-hcx-cyan">Cyber</span>
-              <span className="text-hcx-cyan font-extrabold tracking-wide drop-shadow-[0_0_8px_rgba(157,140,255,0.35)]">
+              <span className="text-hcx-cyan font-extrabold tracking-wide drop-shadow-[0_0_8px_rgba(0,255,140,0.35)]">
                 X
               </span>
             </span>
@@ -96,7 +96,7 @@ export function Header() {
             <HeaderAuthNav variant="desktop" />
 
             <SubscribeButton
-              className={`hidden rounded-full bg-hcx-cyan px-4 py-1.5 text-sm font-semibold text-hcx-bg transition-all hover:bg-white hover:shadow-[0_6px_24px_-6px_rgba(157,140,255,0.6)] sm:inline-flex ${focusRing}`}
+              className={`hidden rounded-full bg-hcx-cyan px-4 py-1.5 text-sm font-semibold text-hcx-bg transition-all hover:bg-white hover:shadow-[0_6px_24px_-6px_rgba(0,255,140,0.6)] sm:inline-flex ${focusRing}`}
             >
               Subscribe
             </SubscribeButton>

@@ -700,7 +700,7 @@ async function stepImage(service: ServiceSupabase, job: SimpleJob, state: Simple
     `Story: ${state.draft.title}.`,
     `Visual concept: ${state.draft.imageConcept}`,
     "Art direction: think Wired, Financial Times or The Record cover art. One clear idea, at most three physical elements, realistic materials, believable soft lighting, sophisticated composition, subtle film grain.",
-    "Colour palette: deep ink-navy or charcoal background with soft ultraviolet violet (#9D8CFF) and mint (#4FE3C1) accent light; low saturation elsewhere.",
+    "Colour palette: near-black background with neon terminal-green (#00ff8c) accent light and a hint of teal (#4FE3C1); low saturation elsewhere.",
     "Calm and readable at small sizes (also used as a social preview card). Keep the main subject centred with generous margins.",
     "Never include: any letters, numbers, words, logos or brand marks; hooded hackers or faceless silhouettes; padlocks, shields, checkmarks, fingerprints or warning icons; binary or matrix code rain; glowing world maps or network spiderwebs; skulls; dramatic red alarm lighting; generic isometric 3D icon collages; stock photos of people at desks.",
   ].join("\n");
