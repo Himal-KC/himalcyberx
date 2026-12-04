@@ -12,12 +12,11 @@ export const footerCompanyLinks = [
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
   { label: "Search", href: "/search" },
-  { label: "RSS feed", href: "/feed.xml" },
-  { label: "Privacy", href: "/privacy" },
-  { label: "Disclaimer", href: "/disclaimer" },
+  { label: "RSS", href: "/feed.xml" },
 ] as const;
 
 export const footerLegalLinks = [
   { label: "Privacy", href: "/privacy" },
   { label: "Terms", href: "/terms" },
+  { label: "Disclaimer", href: "/disclaimer" },
 ] as const;
