@@ -48,8 +48,11 @@ function useTyping(lines: string[], mode: boolean | null) {
     const tick = () => {
       if (line >= lines.length) return;
       char += 1;
-      setTyped((current) => current.map((value, index) => (index === line ? lines[line].slice(0, char) : value)));
-      if (char >= lines[line].length) {
+      // Capture the values now: the state updater runs later.
+      const lineIndex = line;
+      const text = lines[lineIndex].slice(0, char);
+      setTyped((current) => current.map((value, index) => (index === lineIndex ? text : value)));
+      if (char >= lines[lineIndex].length) {
         line += 1;
         char = 0;
         timer = window.setTimeout(tick, 260);
@@ -58,7 +61,15 @@ function useTyping(lines: string[], mode: boolean | null) {
       }
     };
     timer = window.setTimeout(tick, 400);
-    return () => window.clearTimeout(timer);
+    // Safety net: never leave the terminal half-typed.
+    const fallback = window.setTimeout(() => {
+      line = lines.length;
+      setTyped(lines);
+    }, 9000);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(fallback);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per mode
   }, [mode]);
   return typed;
@@ -264,13 +275,14 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
       {/* ticker */}
       {ticker.length > 0 ? (
         <div className="absolute inset-x-0 bottom-0 flex h-11 items-center overflow-hidden border-t border-[#00ff8c]/25 bg-black/85 font-tech text-[12px]">
-          <span className="flex h-full flex-none items-center bg-[#00ff8c] px-4 font-bold tracking-[0.14em] text-[#001a0d]">LATEST</span>
-          <div className="hcx-ticker flex gap-12 whitespace-nowrap pl-8 text-[#a3d9bd]" aria-hidden="true">
+          <span className="relative z-10 flex h-full flex-none items-center bg-[#00ff8c] px-4 font-bold tracking-[0.14em] text-[#001a0d] shadow-[8px_0_16px_rgba(0,0,0,0.9)]">LATEST</span>
+          <div className="min-w-0 flex-1 overflow-hidden" aria-hidden="true"><div className="hcx-ticker flex w-max gap-12 whitespace-nowrap pl-8 text-[#a3d9bd]">
             {ticker.map((item, index) => (
               <span key={`${item.href}-${index}`}>
                 <span className={TAG_COLOR[item.tag]}>●</span> {item.title}
               </span>
             ))}
+          </div>
           </div>
         </div>
       ) : null}
