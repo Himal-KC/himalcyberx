@@ -2,7 +2,7 @@ import { Header } from "@/components/Header";
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SecurityUpdateBar } from "@/components/SecurityUpdateBar";
-import { Hero } from "@/components/Hero";
+import { TerminalHero, type TerminalFeedItem } from "@/components/hero/TerminalHero";
 import { ExploreTopicsSection } from "@/components/homepage/ExploreTopicsSection";
 import { FeaturedContentSection } from "@/components/homepage/FeaturedContentSection";
 import { LatestArticlesSection } from "@/components/homepage/LatestArticlesSection";
@@ -32,6 +32,27 @@ export default async function Home() {
     getSiteSettings(),
   ]);
 
+  const newestArticle =
+    discovery.featuredContent.find((item) => item.type === "article") ?? null;
+  const articleItem = newestArticle
+    ? { title: newestArticle.title, href: newestArticle.href }
+    : discovery.latestArticles[0]
+      ? { title: discovery.latestArticles[0].title, href: `/articles/${discovery.latestArticles[0].slug}` }
+      : null;
+  const feed: TerminalFeedItem[] = [
+    ...(articleItem ? [{ tag: "NEWS" as const, ...articleItem }] : []),
+    ...discovery.latestArticles
+      .filter((article) => `/articles/${article.slug}` !== articleItem?.href)
+      .slice(0, 1)
+      .map((article) => ({ tag: "NEWS" as const, title: article.title, href: `/articles/${article.slug}` })),
+    ...discovery.latestTutorials
+      .slice(0, 1)
+      .map((tutorial) => ({ tag: "GUIDE" as const, title: tutorial.title, href: `/tutorials/${tutorial.slug}` })),
+    ...discovery.latestLabs
+      .slice(0, 1)
+      .map((lab) => ({ tag: "LAB" as const, title: lab.title, href: `/cyber-lab/${lab.slug}` })),
+  ];
+
   return (
     <>
       <JsonLd data={buildOrganizationStructuredData()} />
@@ -39,7 +60,7 @@ export default async function Home() {
       <Header />
       <SecurityUpdateBar />
       <main>
-        <Hero />
+        <TerminalHero feed={feed} />
         <FeaturedContentSection items={discovery.featuredContent} />
         <LatestArticlesSection articles={discovery.latestArticles} />
         <LearnAndPracticeSection
