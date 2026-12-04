@@ -22,6 +22,13 @@ const navLinkInactive = `${navLinkBase} text-hcx-text/80 hover:text-hcx-cyan`;
 
 const navLinkActive = `${navLinkBase} text-hcx-cyan after:absolute after:bottom-0 after:left-2 after:right-2 after:h-px after:bg-hcx-cyan after:content-[''] 2xl:after:left-2.5 2xl:after:right-2.5`;
 
+const QUICK_LINKS = [
+  { label: "News", href: "/news" },
+  { label: "Cyber Lab", href: "/cyber-lab" },
+  { label: "Tutorials", href: "/tutorials" },
+  { label: "About", href: "/about" },
+];
+
 export function Header() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -113,6 +120,32 @@ export function Header() {
             </button>
           </div>
         </div>
+
+        <nav
+          className="border-t border-hcx-border/60 xl:hidden"
+          aria-label="Quick links"
+        >
+          <ul className="mx-auto flex max-w-7xl items-center justify-between gap-1 px-3 py-1.5 sm:justify-start sm:gap-2 sm:px-6">
+            {QUICK_LINKS.map((link) => {
+              const active = isNavActive(pathname, link.href);
+              return (
+                <li key={link.href} className="flex-1 sm:flex-none">
+                  <Link
+                    href={link.href}
+                    className={`flex min-h-9 items-center justify-center rounded-full px-3 font-tech text-[12px] tracking-wide transition-colors ${focusRing} ${
+                      active
+                        ? "bg-hcx-cyan/15 text-hcx-cyan"
+                        : "text-hcx-text-secondary hover:bg-hcx-card hover:text-hcx-cyan"
+                    }`}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
 
         {mobileOpen && (
           <nav

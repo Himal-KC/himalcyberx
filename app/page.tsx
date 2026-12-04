@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SecurityUpdateBar } from "@/components/SecurityUpdateBar";
 import { TerminalHero, type TerminalFeedItem } from "@/components/hero/TerminalHero";
-import { ThreatStory } from "@/components/homepage/ThreatStory";
+import { ThreatMap } from "@/components/homepage/ThreatMap";
 import { ExploreTopicsSection } from "@/components/homepage/ExploreTopicsSection";
 import { FeaturedContentSection } from "@/components/homepage/FeaturedContentSection";
 import { LatestArticlesSection } from "@/components/homepage/LatestArticlesSection";
@@ -62,7 +62,7 @@ export default async function Home() {
       <SecurityUpdateBar />
       <main>
         <TerminalHero feed={feed} />
-        <ThreatStory />
+        <ThreatMap items={feed} />
         <FeaturedContentSection items={discovery.featuredContent} />
         <LatestArticlesSection articles={discovery.latestArticles} />
         <LearnAndPracticeSection
