@@ -690,3 +690,48 @@ html {
     width: 70%;
   }
 }
+
+/* Homepage threat map */
+.hcx-map-arc {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: hcx-map-draw 7.2s ease-in-out infinite;
+}
+
+.hcx-map-ping {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hcx-map-ping 7.2s ease-out infinite;
+}
+
+@media (min-width: 1024px) {
+  .hcx-map-card {
+    opacity: 0;
+    animation: hcx-map-card 8.8s ease-in-out infinite;
+  }
+}
+
+@keyframes hcx-map-draw {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  22% { stroke-dashoffset: 0; opacity: 1; }
+  34%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes hcx-map-ping {
+  0%, 20% { opacity: 0; transform: scale(1); }
+  22% { opacity: 1; transform: scale(1); }
+  40%, 100% { opacity: 0; transform: scale(7); }
+}
+
+@keyframes hcx-map-card {
+  0%, 4% { opacity: 0; transform: translateY(8px); }
+  10%, 42% { opacity: 1; transform: none; }
+  50%, 100% { opacity: 0; transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hcx-map-arc { animation: none; stroke-dashoffset: 0; opacity: 0.7; }
+  .hcx-map-ping { animation: none; }
+  .hcx-map-card { animation: none !important; opacity: 1 !important; }
+}
