@@ -29,7 +29,7 @@ export function TrendingStories({ stories }: TrendingStoriesProps) {
           {stories.map((story) => (
             <article
               key={story.id}
-              className="group flex flex-col overflow-hidden rounded-xl border border-hcx-border bg-hcx-card transition-all duration-300 hover:-translate-y-1 hover:border-hcx-cyan/25 hover:shadow-[0_12px_40px_rgba(157,140,255,0.07)]"
+              className="group flex flex-col overflow-hidden rounded-xl border border-hcx-border bg-hcx-card transition-all duration-300 hover:-translate-y-1 hover:border-hcx-cyan/25 hover:shadow-[0_12px_40px_rgba(0,255,140,0.07)]"
             >
               <Link
                 href={articlePath(story.slug)}

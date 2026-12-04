@@ -40,25 +40,25 @@ export function buildAdminContactNotificationEmail(
       ${buildEmailHeading("New contact message", 2)}
       ${buildEmailParagraph("A visitor submitted a message through the HimalCyberX contact form.")}
       <p style="margin:0 0 10px;font-size:16px;line-height:1.7;color:#f4f7fb;">
-        <strong style="color:#A9A3C7;font-weight:600;">Name:</strong>
+        <strong style="color:#8fbfa6;font-weight:600;">Name:</strong>
         ${escapeHtml(input.visitorName)}
       </p>
       <p style="margin:0 0 10px;font-size:16px;line-height:1.7;color:#f4f7fb;">
-        <strong style="color:#A9A3C7;font-weight:600;">Email:</strong>
+        <strong style="color:#8fbfa6;font-weight:600;">Email:</strong>
         ${escapeHtml(input.visitorEmail)}
       </p>
       <p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#f4f7fb;">
-        <strong style="color:#A9A3C7;font-weight:600;">Subject:</strong>
+        <strong style="color:#8fbfa6;font-weight:600;">Subject:</strong>
         ${escapeHtml(input.subject)}
       </p>
-      <p style="margin:0 0 8px;font-size:16px;line-height:1.7;color:#A9A3C7;font-weight:600;">
+      <p style="margin:0 0 8px;font-size:16px;line-height:1.7;color:#8fbfa6;font-weight:600;">
         Message:
       </p>
       <p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#f4f7fb;white-space:pre-wrap;">
         ${escapeHtml(input.message)}
       </p>
       <p style="margin:0;font-size:16px;line-height:1.7;color:#f4f7fb;">
-        <strong style="color:#A9A3C7;font-weight:600;">Received:</strong>
+        <strong style="color:#8fbfa6;font-weight:600;">Received:</strong>
         ${escapeHtml(received)}
       </p>
     `),

@@ -145,7 +145,7 @@ export function Hero() {
         aria-hidden="true"
         style={{
           background:
-            "radial-gradient(ellipse 60% 50% at 25% 10%, rgba(157,140,255,0.12), transparent 70%)",
+            "radial-gradient(ellipse 60% 50% at 25% 10%, rgba(0,255,140,0.12), transparent 70%)",
         }}
       />
 
@@ -174,7 +174,7 @@ export function Hero() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-stretch">
             <a
               href="#latest-news"
-              className={`group inline-flex items-center justify-center gap-2 rounded-full bg-hcx-cyan px-6 py-3 text-sm font-semibold text-hcx-bg transition-all hover:bg-white hover:shadow-[0_8px_30px_-8px_rgba(157,140,255,0.6)] ${focusRing}`}
+              className={`group inline-flex items-center justify-center gap-2 rounded-full bg-hcx-cyan px-6 py-3 text-sm font-semibold text-hcx-bg transition-all hover:bg-white hover:shadow-[0_8px_30px_-8px_rgba(0,255,140,0.6)] ${focusRing}`}
             >
               Read the latest research
               <ArrowRightIcon className="shrink-0 transition-transform group-hover:translate-x-0.5" />

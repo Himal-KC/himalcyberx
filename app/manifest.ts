@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Independent cybersecurity news, threat intelligence, tutorials and hands-on cyber labs.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0B0A16",
-    theme_color: "#0B0A16",
+    background_color: "#030805",
+    theme_color: "#030805",
     icons: [
       {
         src: "/favicon.ico",

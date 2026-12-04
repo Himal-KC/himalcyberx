@@ -23,7 +23,7 @@ export function PageHero({
         aria-hidden="true"
         style={{
           background:
-            "radial-gradient(ellipse 55% 60% at 15% 0%, rgba(157,140,255,0.10), transparent 70%)",
+            "radial-gradient(ellipse 55% 60% at 15% 0%, rgba(0,255,140,0.10), transparent 70%)",
         }}
       />
       <div
