@@ -26,6 +26,45 @@ const BOOT_LINES = [
   { text: "decrypting today's briefing", status: "" },
 ];
 
+const HEADLINE = ["Every breach starts", "with one small mistake."] as const;
+const SCRAMBLE = "!<>-_\\/[]{}=+*^?#01";
+
+/** Decrypts the headline letter by letter once `start` is true. */
+function useDecrypt(lines: readonly string[], start: boolean, animate: boolean | null) {
+  const [tick, setTick] = useState(-1);
+  useEffect(() => {
+    if (animate === false) {
+      setTick(Number.MAX_SAFE_INTEGER);
+      return;
+    }
+    if (!start) return;
+    let frame = 0;
+    const id = window.setInterval(() => {
+      frame += 1;
+      setTick(frame);
+      if (frame > 90) window.clearInterval(id);
+    }, 32);
+    return () => window.clearInterval(id);
+  }, [start, animate]);
+
+  // Server render / no JS / reduced motion: the real text.
+  if (tick < 0 && animate !== true) return lines;
+  const step = Math.max(tick, 0);
+  let offset = 0;
+  return lines.map((line) => {
+    const out = line
+      .split("")
+      .map((char, index) => {
+        if (char === " ") return " ";
+        const position = offset + index;
+        return step * 0.75 > position ? char : SCRAMBLE[(position * 13 + step * 7) % SCRAMBLE.length];
+      })
+      .join("");
+    offset += line.length;
+    return out;
+  });
+}
+
 const TAG_COLOR: Record<TerminalFeedItem["tag"], string> = {
   NEWS: "text-[#ff4d6d]",
   GUIDE: "text-[#9D8CFF]",
@@ -112,6 +151,8 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
 
     return () => window.clearTimeout(id);
   }, [bootDone, motion]);
+
+  const decrypted = useDecrypt(HEADLINE, booted, motion);
 
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     const node = spotlightRef.current;
@@ -207,14 +248,24 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
 
               <h1
                 id="hero-heading"
-                className="mt-5 text-[2.3rem] font-semibold leading-[1.04] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.6rem]"
+                className="mt-5 text-[2.2rem] font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.6rem]"
               >
-                Think like an attacker.
-                <span className="block text-[#00ff8c] [text-shadow:0_0_30px_rgba(0,255,140,0.45)]">Defend like a pro.</span>
+                <span className="sr-only">{HEADLINE[0]} {HEADLINE[1]}</span>
+                <span aria-hidden="true" className="block">
+                  {decrypted[0]}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="block text-[#00ff8c] [text-shadow:0_0_30px_rgba(0,255,140,0.45)]"
+                >
+                  {decrypted[1]}
+                </span>
               </h1>
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#a3d9bd] sm:text-lg">
-                Cybercrime news, exploit breakdowns and hands-on labs, fact-checked against CISA, NVD and vendor advisories,
-                and explained for defenders.
+              <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[#d6ffe9] sm:text-xl">
+                Learn how attackers think, so the mistake is never yours.
+              </p>
+              <p className="mt-2 max-w-2xl font-tech text-[12px] leading-relaxed text-[#6fbf97] sm:text-[13px]">
+                News, exploit breakdowns and hands-on labs, fact-checked against CISA, NVD and vendor advisories.
               </p>
 
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
