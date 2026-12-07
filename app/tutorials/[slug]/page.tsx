@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ReadingProgress } from "@/components/reading/ReadingProgress";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PageShell } from "@/components/layout/PageShell";
@@ -110,6 +111,7 @@ export default async function TutorialDetailPage({ params }: TutorialPageProps) 
       <JsonLd data={buildTutorialStructuredData(tutorial)} />
       <JsonLd data={buildTutorialBreadcrumbStructuredData(tutorial)} />
       <PageShell>
+      <ReadingProgress />
       <Breadcrumb
         items={[
           { label: "Tutorials", href: "/tutorials" },

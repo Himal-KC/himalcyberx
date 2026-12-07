@@ -4,6 +4,17 @@ import Link from "next/link";
 import { PageShell } from "@/components/layout/PageShell";
 import { Breadcrumb } from "@/components/layout/Breadcrumb";
 import { ArticleOutline } from "@/components/articles/ArticleOutline";
+import { ReadingProgress } from "@/components/reading/ReadingProgress";
+import { StickyOutline } from "@/components/reading/StickyOutline";
+import { addHeadingAnchors } from "@/lib/content/heading-anchors";
+import { canonicalizeRichContentForStorage } from "@/lib/content/canonical-html-core";
+
+function outlineHeadings(content: string) {
+  return addHeadingAnchors(canonicalizeRichContentForStorage(content)).headings.map((heading) => ({
+    id: heading.id,
+    text: heading.text,
+  }));
+}
 import { ArticleFeaturedVisual } from "@/components/articles/ArticleFeaturedVisual";
 import { ArticleContentRenderer } from "@/components/articles/ArticleContentRenderer";
 import { ArticleShare } from "@/components/articles/ArticleShare";
@@ -95,6 +106,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       <JsonLd data={buildArticleStructuredData(article)} />
       <JsonLd data={buildArticleBreadcrumbStructuredData(article)} />
       <PageShell>
+      <ReadingProgress />
       <Breadcrumb
         items={[
           { label: article.category, href: article.categoryHref },
@@ -112,15 +124,15 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               {article.category}
             </Link>
 
-            <h1 className="mt-4 break-words text-3xl font-bold leading-tight text-hcx-text sm:text-4xl lg:text-[2.5rem]">
+            <h1 className="mt-4 break-words text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-[#f3f6f4] sm:text-4xl lg:text-[2.9rem]">
               {article.title}
             </h1>
 
-            <p className="mt-4 text-lg leading-relaxed text-hcx-text-secondary">
+            <p className="mt-5 font-reading text-xl italic leading-relaxed text-[#a9b5af] sm:text-[1.35rem]">
               {article.excerpt}
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-hcx-border pb-6 text-sm text-hcx-text-secondary">
+            <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-y border-hcx-border py-4 text-sm text-hcx-text-secondary">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-medium text-hcx-text/90">
                   {article.author}
@@ -162,17 +174,26 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             />
           </div>
 
-          <div className="mt-10">
-            {article.content ? (
-              <>
-                <ArticleOutline content={article.content} />
-                <ArticleContentRenderer content={article.content} />
-              </>
-            ) : (
-              <p className="text-base leading-relaxed text-hcx-text-secondary">
-                Full article content is not available.
-              </p>
-            )}
+          <div className="mt-12 xl:grid xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-12">
+            <aside className="hidden xl:block">
+              {article.content ? (
+                <StickyOutline headings={outlineHeadings(article.content)} readTime={article.readTime} />
+              ) : null}
+            </aside>
+            <div className="hcx-dropcap mx-auto max-w-[44rem] xl:mx-0">
+              {article.content ? (
+                <>
+                  <div className="xl:hidden">
+                    <ArticleOutline content={article.content} />
+                  </div>
+                  <ArticleContentRenderer content={article.content} />
+                </>
+              ) : (
+                <p className="text-base leading-relaxed text-hcx-text-secondary">
+                  Full article content is not available.
+                </p>
+              )}
+            </div>
           </div>
 
           <EditorReviewBox />

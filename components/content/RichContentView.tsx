@@ -19,6 +19,33 @@ export function RichContentView({
       return;
     }
 
+    // Turn summary sections and labelled paragraphs into callout boxes.
+    const SUMMARY = /^(key takeaways|at a glance|tl;?dr|in brief|what to do now|quick summary)$/i;
+    container.querySelectorAll(":scope > h2").forEach((heading) => {
+      if (!SUMMARY.test((heading.textContent ?? "").trim()) || heading.parentElement?.classList.contains("hcx-callout")) {
+        return;
+      }
+      const box = document.createElement("div");
+      box.className = "hcx-callout hcx-callout--summary";
+      heading.parentNode?.insertBefore(box, heading);
+      let node: Element | null = heading;
+      while (node && (node === heading || node.tagName !== "H2")) {
+        const next: Element | null = node.nextElementSibling;
+        box.appendChild(node);
+        node = next;
+      }
+    });
+    container.querySelectorAll(":scope > p").forEach((paragraph) => {
+      const lead = paragraph.firstElementChild;
+      if (!lead || lead.tagName !== "STRONG" || paragraph.firstChild !== lead) return;
+      const label = (lead.textContent ?? "").trim();
+      if (/^(warning|important|caution|patch now|patch priority)\b/i.test(label)) {
+        paragraph.classList.add("hcx-callout", "hcx-callout--warn");
+      } else if (/^(tip|note|pro tip|detection tip)\b/i.test(label)) {
+        paragraph.classList.add("hcx-callout", "hcx-callout--tip");
+      }
+    });
+
     const blocks = container.querySelectorAll("pre");
 
     blocks.forEach((pre) => {
