@@ -16,7 +16,26 @@ export function createResendClient(): Resend | null {
   return new Resend(apiKey);
 }
 
+let lastEmailError: string | null = null;
+
+/** The most recent email failure in this server instance (shown in the admin). */
+export function getLastEmailError(): string | null {
+  return lastEmailError;
+}
+
 export function logEmailFailure(scope: string, error: unknown): void {
+  const described =
+    error && typeof error === "object" && "message" in error && typeof (error as { message?: unknown }).message === "string"
+      ? String((error as { message: string }).message)
+      : error instanceof Error
+        ? error.message
+        : typeof error === "string"
+          ? error
+          : "unknown error";
+  if (!/completed with \d+ failed recipient/.test(described)) {
+    lastEmailError = described.slice(0, 200);
+  }
+
   if (error && typeof error === "object" && "message" in error) {
     const message = (error as { message?: unknown }).message;
     if (typeof message === "string" && message.trim()) {
