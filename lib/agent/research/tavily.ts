@@ -243,7 +243,8 @@ export async function findFreshNewsStories(days = 2): Promise<FreshNewsStory[]> 
       if (/\/(tag|category|author|page)\/|week in review|weekly recap|roundup|webinar|podcast/i.test(`${source.url} ${source.title}`)) continue;
       seen.add(source.url);
       stories.push({
-        title: source.title,
+        // Drop the outlet name some sites append ("… - Help Net Security").
+        title: source.title.replace(/\s+[-–—|:]\s+(Help Net Security|BleepingComputer|SecurityWeek|The Record.*|The Hacker News|Dark Reading|Krebs on Security|CyberScoop|The Register|Infosecurity Magazine|CISA)\s*$/i, "").trim(),
         url: source.url,
         publisher: source.publisher ?? "",
         publishedAt: Number.isNaN(published) ? null : new Date(published).toISOString(),
