@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ReadingProgress } from "@/components/reading/ReadingProgress";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PageShell } from "@/components/layout/PageShell";
@@ -100,6 +101,7 @@ export default async function LabDetailPage({ params }: LabPageProps) {
       <JsonLd data={buildLabStructuredData(lab)} />
       <JsonLd data={buildLabBreadcrumbStructuredData(lab)} />
       <PageShell>
+      <ReadingProgress />
       <Breadcrumb
         items={[
           { label: "Cyber Lab", href: "/cyber-lab" },
