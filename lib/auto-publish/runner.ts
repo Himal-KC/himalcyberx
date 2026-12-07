@@ -8,7 +8,7 @@ import { applyRecommendedArticleCategoryToDraft } from "@/lib/agent/category/app
 import { runDeterministicAgentDraftCleanup } from "@/lib/agent/content/deterministic-cleanup-engine";
 import { runAgentGeneration } from "@/lib/agent/generation/engine";
 import { runAgentFeaturedImageGeneration } from "@/lib/agent/image/engine";
-import { hasOpenAiApiKey } from "@/lib/agent/openai/env";
+import { imageProviderName, textProvider } from "@/lib/auto-publish/ai-providers";
 import { runAgentContentPublication } from "@/lib/agent/publish/engine";
 import { runAgentReadinessEvaluation } from "@/lib/agent/readiness/engine";
 import { listRecentKevEntries } from "@/lib/agent/research/cisa-kev";
@@ -867,8 +867,12 @@ export async function runAutoPublishTick(): Promise<AutoPublishTickSummary> {
   if (!hasServiceRoleEnv()) {
     return { ...summary, ok: false, error: "SUPABASE_SERVICE_ROLE_KEY is not configured." };
   }
-  if (!hasOpenAiApiKey() || !hasTavilyApiKey()) {
-    return { ...summary, ok: false, error: "OPENAI_API_KEY and TAVILY_API_KEY must both be configured." };
+  if (!textProvider() || !imageProviderName() || !hasTavilyApiKey()) {
+    return {
+      ...summary,
+      ok: false,
+      error: "Configure TAVILY_API_KEY, a text provider (GEMINI_API_KEY or OPENAI_API_KEY) and an image provider (CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_AI_TOKEN or OPENAI_API_KEY).",
+    };
   }
 
   const service = createServiceServerClient();
