@@ -8,9 +8,9 @@ import { focusRing, iconButtonClass } from "@/lib/page-data";
 const INITIAL_STATE: AuthActionState = {};
 
 const adminInputClass =
-  "w-full rounded-lg border border-[#2A2550] bg-[#0B0A16] py-3 text-sm text-[#F4F7FB] placeholder:text-[#6E6890] transition-colors focus:border-[#9D8CFF] focus:outline-none focus:ring-2 focus:ring-[#9D8CFF]/20 disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full rounded-md border border-[#00ff8c]/25 bg-[#020604] py-3 font-tech text-sm text-[#e8fff3] placeholder:text-[#2f7d57] transition-colors focus:border-[#00ff8c] focus:outline-none focus:ring-2 focus:ring-[#00ff8c]/20 disabled:cursor-not-allowed disabled:opacity-60";
 
-const adminLabelClass = "block text-sm font-medium text-[#F4F7FB]";
+const adminLabelClass = "block font-tech text-[12px] uppercase tracking-[0.14em] text-[#00ff8c]";
 
 export function AdminLoginForm({
   initialError,
@@ -27,9 +27,19 @@ export function AdminLoginForm({
     <form
       action={formAction}
       noValidate
-      className="rounded-xl border border-[rgba(157,140,255,0.14)] bg-[#17142C] p-6 shadow-[0_8px_32px_rgba(0,0,0,0.35)] sm:p-8"
+      className="relative overflow-hidden rounded-lg border border-[#00ff8c]/30 bg-[rgba(3,12,7,0.92)] shadow-[0_0_60px_-20px_rgba(0,255,140,0.45)]"
       aria-label="Admin sign in"
     >
+      <div className="flex items-center justify-between border-b border-[#00ff8c]/20 px-4 py-2.5 font-tech text-[11px] text-[#6fbf97]">
+        <span className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#ff4d6d]" aria-hidden="true" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#ffb020]" aria-hidden="true" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#00ff8c]" aria-hidden="true" />
+          <span className="ml-2">/dev/tty0 · auth</span>
+        </span>
+        <span>ENCRYPTED</span>
+      </div>
+      <div className="p-6 sm:p-8">
       {state.error && (
         <div
           role="alert"
@@ -43,7 +53,7 @@ export function AdminLoginForm({
       <div className="space-y-5">
         <div>
           <label htmlFor="admin-email" className={adminLabelClass}>
-            Email
+            login:
           </label>
           <input
             id="admin-email"
@@ -59,7 +69,7 @@ export function AdminLoginForm({
 
         <div>
           <label htmlFor="admin-password" className={adminLabelClass}>
-            Password
+            password:
           </label>
           <div className="relative mt-2">
             <input
@@ -76,7 +86,7 @@ export function AdminLoginForm({
               type="button"
               onClick={() => setShowPassword((current) => !current)}
               disabled={isPending}
-              className={`${iconButtonClass} absolute right-1 top-1/2 -translate-y-1/2 text-[#A9A3C7] transition-colors hover:text-[#9D8CFF] disabled:cursor-not-allowed disabled:opacity-60`}
+              className={`${iconButtonClass} absolute right-1 top-1/2 -translate-y-1/2 text-[#6fbf97] transition-colors hover:text-[#00ff8c] disabled:cursor-not-allowed disabled:opacity-60`}
               aria-label={showPassword ? "Hide password" : "Show password"}
               aria-pressed={showPassword}
               aria-controls="admin-password"
@@ -92,16 +102,16 @@ export function AdminLoginForm({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-[#A9A3C7]">
+        <label className="flex cursor-pointer items-center gap-2 font-tech text-[12px] text-[#8fbfa6]">
           <input
             type="checkbox"
-            className="h-4 w-4 rounded border-[#2A2550] bg-[#0B0A16] text-[#9D8CFF] focus:ring-[#9D8CFF]/30 focus:ring-offset-[#17142C]"
+            className="h-4 w-4 rounded border-[#00ff8c]/40 bg-[#020604] text-[#00ff8c] accent-[#00ff8c] focus:ring-[#00ff8c]/30"
           />
           Remember me
         </label>
         <button
           type="button"
-          className={`text-sm text-[#9D8CFF] transition-opacity hover:opacity-80 ${focusRing}`}
+          className={`font-tech text-[12px] text-[#00ff8c] transition-opacity hover:opacity-80 ${focusRing}`}
           onClick={(event) => event.preventDefault()}
           aria-disabled="true"
           title="Password recovery coming soon"
@@ -113,15 +123,15 @@ export function AdminLoginForm({
       <button
         type="submit"
         disabled={isPending}
-        className={`mt-6 w-full rounded-lg bg-[#9D8CFF] px-4 py-3 text-sm font-semibold text-[#0B0A16] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`}
+        className={`mt-6 w-full rounded-md bg-[#00ff8c] px-4 py-3 font-tech text-sm font-bold text-[#001a0d] shadow-[0_0_30px_-6px_rgba(0,255,140,0.8)] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`}
       >
-        {isPending ? "Signing in…" : "Sign In"}
+        {isPending ? "> authenticating…" : "> authenticate"}
       </button>
 
-      <p className="mt-6 text-center text-xs leading-relaxed text-[#A9A3C7]">
-        Authorized personnel only. Unauthorized access attempts may be monitored
-        and reported.
+      <p className="mt-6 text-center font-tech text-[11px] leading-relaxed text-[#2f7d57]">
+        Authorised operators only. Access attempts are logged.
       </p>
+      </div>
     </form>
   );
 }

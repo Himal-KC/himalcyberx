@@ -31,8 +31,8 @@ export function AdminSidebar({
 
         return (
           <div key={group}>
-            <p className="mb-2 px-3 font-tech text-[10px] font-medium uppercase tracking-[0.18em] text-white/50">
-              {group}
+            <p className="mb-2 px-3 font-tech text-[10px] font-medium uppercase tracking-[0.18em] text-[#00ff8c]/55">
+              {"// "}{group}
             </p>
             <ul className="space-y-0.5">
               {items.map((item) => {
@@ -44,18 +44,18 @@ export function AdminSidebar({
                       href={item.href}
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
-                      className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${focusRing} ${
+                      className={`group relative flex items-center gap-3 rounded-md border px-3 py-2 text-sm font-medium transition-colors ${focusRing} ${
                         active
-                          ? "bg-white text-[#0f3d32] shadow-[0_8px_20px_-10px_rgba(0,0,0,0.6)]"
-                          : "text-white/75 hover:bg-white/10 hover:text-white"
+                          ? "border-[#00ff8c]/40 bg-[#00ff8c]/10 text-[#00ff8c] shadow-[inset_3px_0_0_#00ff8c]"
+                          : "border-transparent text-[#c9f5df]/75 hover:border-[#00ff8c]/15 hover:bg-[#00ff8c]/[0.05] hover:text-white"
                       }`}
                     >
                       <AdminNavIcon
                         href={item.href}
                         className={`shrink-0 ${
                           active
-                            ? "text-[#17a57e]"
-                            : "text-white/60 group-hover:text-white"
+                            ? "text-[#00ff8c]"
+                            : "text-[#8fbfa6]/70 group-hover:text-[#00ff8c]"
                         }`}
                       />
                       <span className="flex-1">{item.label}</span>
