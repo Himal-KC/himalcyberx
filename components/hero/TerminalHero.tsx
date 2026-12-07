@@ -339,7 +339,7 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
                 ))}
               </ul>
             </div>
-            <div aria-hidden="true" className="hidden border border-[#00ff8c]/30 bg-[rgba(0,10,5,0.8)] p-4 [@media(min-height:700px)]:lg:block">
+            <div aria-hidden="true" className="hidden border border-[#00ff8c]/30 bg-[rgba(0,10,5,0.8)] p-4 [@media(min-height:900px)]:lg:block">
               <p className="tracking-[0.18em] text-[#6fbf97]">SYS MONITOR</p>
               {["FEED SYNC", "DECRYPT", "SCAN"].map((label, index) => (
                 <div key={label} className="mt-3">
