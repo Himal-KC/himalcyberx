@@ -147,7 +147,7 @@ function addUsage(state: SimpleState, delta: Partial<AiUsage>): AiUsage {
 }
 
 const MAX_SOURCE_CHARS = 4500;
-const MAX_SOURCES = 8;
+const MAX_SOURCES = 12;
 const MAX_REVIEW_PASSES = 2;
 const MAX_WRITE_ATTEMPTS = 2;
 
@@ -342,6 +342,9 @@ Voice: an experienced security journalist and practitioner (think BleepingComput
 - Attribute naturally ("CISA added the flaw to its KEV catalog on…", "Microsoft says…").
 - Active voice, short paragraphs (2-4 sentences), plain English, Australian/British spelling (organisation, analyse, prioritise).
 - No filler openings, no hype words, no marketing tone, no emojis.
+- Sound like a person, not a chatbot. Vary sentence length; mix short punchy sentences with longer ones. Use contractions (it's, don't, they've). Say things plainly and directly, with a point of view where the facts support one.
+- Never use these AI-sounding words and phrases: delve, landscape, realm, tapestry, navigate (figuratively), crucial, pivotal, robust, seamless, leverage, harness, bolster, underscore(s), showcase, testament, ever-evolving, ever-changing, in today's digital world, in an era of, it is important to note, it's worth noting, moreover, furthermore, additionally (to start a sentence), in conclusion, ultimately, game-changer, paradigm, unprecedented, a stark reminder, serves as a reminder, highlights the importance, plays a vital role, not just X but Y, double-edged sword, cat-and-mouse.
+- Don't end sections with a tidy one-line moral. Don't stack three adjectives. Use em dashes sparingly (at most two per piece).
 - Never write about how the piece was produced: no "supplied evidence", "verified research", "available sources", "this article does not", "evidence limits", "grounded".
 - Where a detail is unknown, give the reader practical guidance instead ("Check the vendor advisory for the fixed build").
 - Headings are informative and specific, never "Overview" or "Conclusion".
@@ -384,6 +387,60 @@ ${contentType === "article" ? "Articles: 1300-1800 words (lede and at-a-glance a
 /* -------------------------------------------------------------------------- */
 /* Steps                                                                      */
 /* -------------------------------------------------------------------------- */
+
+async function fetchJson(url: string): Promise<unknown> {
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "application/json", "User-Agent": "HimalCyberX-research" },
+      signal: AbortSignal.timeout(10_000),
+      cache: "no-store",
+    });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** EPSS score and GitHub advisories for a CVE (both free, no key needed). */
+async function fetchVulnerabilityIntel(cveId: string): Promise<Array<Omit<SourceDoc, "id">>> {
+  const docs: Array<Omit<SourceDoc, "id">> = [];
+  const [epss, advisories] = await Promise.all([
+    fetchJson(`https://api.first.org/data/v1/epss?cve=${encodeURIComponent(cveId)}`),
+    fetchJson(`https://api.github.com/advisories?cve_id=${encodeURIComponent(cveId)}&per_page=3`),
+  ]);
+
+  const epssRow = (epss as { data?: Array<{ epss?: string; percentile?: string; date?: string }> } | null)?.data?.[0];
+  if (epssRow?.epss) {
+    const probability = (Number(epssRow.epss) * 100).toFixed(1);
+    const percentile = (Number(epssRow.percentile ?? 0) * 100).toFixed(0);
+    docs.push({
+      title: `FIRST EPSS score for ${cveId}`,
+      url: "https://www.first.org/epss/",
+      publisher: "FIRST EPSS",
+      text: `EPSS (Exploit Prediction Scoring System) for ${cveId} on ${epssRow.date ?? "the latest scoring date"}: ${probability}% estimated probability of exploitation activity in the next 30 days, higher than ${percentile}% of all scored CVEs.`,
+    });
+  }
+
+  for (const advisory of ((advisories as Array<Record<string, unknown>> | null) ?? []).slice(0, 2)) {
+    const vulns = (advisory.vulnerabilities as Array<{ package?: { ecosystem?: string; name?: string }; vulnerable_version_range?: string; first_patched_version?: string | null }> | undefined) ?? [];
+    const url = String(advisory.html_url ?? "");
+    if (!url) continue;
+    docs.push({
+      title: `GitHub Advisory: ${String(advisory.summary ?? cveId)}`,
+      url,
+      publisher: "GitHub Advisory Database",
+      text: [
+        `${String(advisory.ghsa_id ?? "")} (${cveId}), severity ${String(advisory.severity ?? "unknown")}.`,
+        String(advisory.description ?? "").slice(0, 2000),
+        ...vulns.map(
+          (v) =>
+            `Affected: ${v.package?.ecosystem ?? ""} ${v.package?.name ?? ""} ${v.vulnerable_version_range ?? ""}; fixed in ${v.first_patched_version ?? "no fixed version listed"}.`,
+        ),
+      ].join("\n"),
+    });
+  }
+  return docs;
+}
 
 async function stepResearch(service: ServiceSupabase, job: SimpleJob): Promise<SimpleStepResult> {
   const sources: SourceDoc[] = [];
@@ -453,14 +510,22 @@ async function stepResearch(service: ServiceSupabase, job: SimpleJob): Promise<S
 
   const queries =
     job.content_type === "article"
-      ? [headline, ...cves.map((cve) => `${cve} advisory patch`)]
-      : [headline, `${headline} documentation`];
-  const search = await searchAuthoritativeSourcesForQueries(queries.slice(0, 3));
+      ? [headline, ...cves.map((cve) => `${cve} advisory patch`), `${headline} analysis`, `${headline} security researchers`]
+      : [headline, `${headline} documentation`, `${headline} guide best practices`];
+  const search = await searchAuthoritativeSourcesForQueries(queries.slice(0, 4));
   if (!search.ok && sources.length === 0) {
     return { next: "research", retry: true, message: search.error ?? "Search failed." };
   }
 
-  const candidates = search.sources.slice(0, 12);
+  // Free vulnerability data: exploit likelihood (FIRST EPSS) and GitHub's advisory database.
+  for (const cveId of cves) {
+    const extra = await fetchVulnerabilityIntel(cveId);
+    for (const doc of extra) {
+      if (sources.length < MAX_SOURCES) sources.push({ ...doc, id: `S${sources.length + 1}` });
+    }
+  }
+
+  const candidates = search.sources.slice(0, 20);
   const pages = await fetchAuthoritativeSourcePages(
     candidates.map((source) => ({ url: source.url })),
   );
@@ -595,6 +660,23 @@ ${describeSources(state.sources)}`,
   };
 }
 
+const AI_TELLS = [
+  "delve", "landscape", "realm", "tapestry", "crucial", "pivotal", "robust", "seamless", "leverage", "harness",
+  "bolster", "underscore", "showcase", "testament", "ever-evolving", "ever-changing", "in today's digital",
+  "in an era of", "it is important to note", "it's worth noting", "moreover", "furthermore", "in conclusion",
+  "game-changer", "game changer", "paradigm", "unprecedented", "a stark reminder", "serves as a reminder",
+  "highlights the importance", "plays a vital role", "double-edged sword", "cat-and-mouse",
+];
+
+/** AI-sounding phrases found in the draft (sent to the editor to rewrite). */
+function findAiTells(draft: SimpleDraft): string[] {
+  const text = [draft.title, draft.summary, ...Object.values(draft.sections)].join(" ").replace(/<[^>]+>/g, " ").toLowerCase();
+  const found = AI_TELLS.filter((phrase) => new RegExp(`\\b${phrase.replace(/[-']/g, "[-' ]?")}`, "i").test(text));
+  const dashes = (text.match(/—/g) ?? []).length;
+  if (dashes > 3) found.push(`${dashes} em dashes (use at most two)`);
+  return found;
+}
+
 function deterministicProblems(draft: SimpleDraft): string[] {
   const problems: string[] = [];
   const html = Object.values(draft.sections).join("\n");
@@ -627,7 +709,7 @@ You are the HimalCyberX fact-checker and senior editor. You FIX the draft yourse
 Each edit: field (which field), find (an exact, unique snippet copied character-for-character from that field's current value, including HTML tags, as short as possible but unique) and replace (the corrected snippet). To delete, replace with an empty string. Do not rewrite whole sections; make targeted edits. Mark a problem fixed=true only if your edits fix it.
 1. Check every factual claim (CVE ids, CVSS, versions, dates, vendor statements, exploitation status, attributions, numbers) against the SOURCES. If a claim is not supported, correct it from the sources or remove it, or turn it into practical guidance. Never add new facts that the sources do not support.
 2. ${job.content_type === "article" ? "Check the article leads with the concrete news and that 'What to do now' is concrete." : "Check every command, filter, query and regex is correct, complete and runnable for the stated tool, that steps are in a sensible order, and that example output is clearly labelled as example output. Fix anything wrong. General best-practice advice does not need a source; it must simply be correct."}
-3. Fix style problems: production wording, repetition, vague headings, US spelling, broken HTML.
+3. Fix style problems: production wording, repetition, vague headings, US spelling, broken HTML, and anything that reads as AI-written (stock phrases, formulaic transitions, tidy morals at the end of sections). It must read like an experienced human journalist wrote it.
 4. Keep the structure, length and voice. Keep links only to the supplied source URLs and HimalCyberX internal links.
 Do not report or edit things that are already fine. Report each problem you found with severity (major = wrong, misleading, unsafe or broken; minor = style/clarity) and whether you fixed it.
 verdict "reject" ONLY when the main subject itself cannot be supported by the sources (for example the sources are about a different product or event); give rejectReason (otherwise empty). Otherwise verdict "publish". qualityScore 0-100 for the draft after your edits.`,
@@ -635,7 +717,7 @@ verdict "reject" ONLY when the main subject itself cannot be supported by the so
     schema: buildReviewSchema(job.content_type),
     maxOutputTokens: 20000,
     prompt: `Topic: ${job.topic}
-${known.length > 0 ? `Automated checks already found: ${known.join(" ")}\n` : ""}
+${known.length > 0 ? `Automated checks already found: ${known.join(" ")}\n` : ""}${findAiTells(state.draft).length > 0 ? `AI-sounding wording found (minor problems you must fix by rewording each in plain, natural English): ${findAiTells(state.draft).join(", ")}\n` : ""}
 ${job.content_type === "article" ? `Allowed categories: ${slugs.join(", ")}` : ""}
 HimalCyberX internal links allowed:
 ${state.internalLinks.slice(0, 40).map((link) => `- ${link.url}`).join("\n")}
