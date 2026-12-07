@@ -21,21 +21,21 @@ export default async function AdminLoginPage({
       : undefined;
 
   return (
-    <div className="min-h-screen bg-[#0B0A16]">
+    <div className="min-h-screen bg-[#030805] text-[#e8fff3]">
       <div className="grid min-h-screen md:grid-cols-[2fr_3fr] lg:grid-cols-2">
         <AdminLoginPanel />
 
-        <div className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-8">
-          <div className="w-full max-w-[500px]">
-            <div className="mb-8 text-center md:text-left">
-              <p className="font-tech text-xs font-semibold uppercase tracking-[0.25em] text-[#9D8CFF]">
-                Secure Portal
+        <div className="hcx-admin-grid flex min-h-screen items-center justify-center px-4 py-10 sm:px-8">
+          <div className="w-full max-w-[480px]">
+            <div className="mb-6 font-tech">
+              <p className="text-[11px] uppercase tracking-[0.25em] text-[#00ff8c]">
+                {"// secure portal"}
               </p>
-              <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#F4F7FB] sm:text-3xl">
-                HCX ADMIN
+              <h1 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl" style={{ fontFamily: "var(--font-sans)" }}>
+                Operator sign-in
               </h1>
-              <p className="mt-2 text-sm leading-relaxed text-[#A9A3C7]">
-                Secure administration portal for HimalCyberX.
+              <p className="mt-2 text-[12px] leading-relaxed text-[#8fbfa6]">
+                $ ssh operator@himalcyberx.com
               </p>
             </div>
 

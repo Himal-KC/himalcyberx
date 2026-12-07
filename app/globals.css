@@ -573,49 +573,120 @@ html {
 /* Redefines the brand tokens inside the admin only.                   */
 /* ------------------------------------------------------------------ */
 .hcx-admin-theme {
-  --hcx-bg: #0b0c0e;
-  --hcx-bg-secondary: #0e0f12;
-  --hcx-card: #141519;
-  --hcx-text: #f3f4f6;
-  --hcx-text-secondary: #9b9ea8;
-  --hcx-cyan: #4FE3C1;
-  --hcx-green: #34d399;
-  --hcx-border: rgba(255, 255, 255, 0.08);
-  --hcx-glow: rgba(79, 227, 193, 0.08);
-  --hcx-violet-deep: #17a57e;
+  /* SOC console: same green terminal palette as the public site */
+  --hcx-bg: #030805;
+  --hcx-bg-secondary: #050d08;
+  --hcx-card: #07120c;
+  --hcx-text: #e8fff3;
+  --hcx-text-secondary: #8fbfa6;
+  --hcx-cyan: #00ff8c;
+  --hcx-green: #00ff8c;
+  --hcx-border: rgba(0, 255, 140, 0.14);
+  --hcx-glow: rgba(0, 255, 140, 0.08);
+  --hcx-violet-deep: #00c46c;
 }
 
 .hcx-admin-theme .hcx-eyebrow {
-  color: #4FE3C1;
+  color: #00ff8c;
+  font-family: var(--font-tech, ui-monospace, monospace);
+  letter-spacing: 0.18em;
+}
+
+/* faint grid behind the console */
+.hcx-admin-grid {
+  background-color: #030805;
+  background-image:
+    linear-gradient(rgba(0, 255, 140, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 255, 140, 0.035) 1px, transparent 1px),
+    radial-gradient(900px 500px at 85% -10%, rgba(0, 255, 140, 0.09), transparent 60%);
+  background-size: 32px 32px, 32px 32px, auto;
+}
+
+/* Panels: tighter corners, green hairline, corner tick */
+.hcx-admin-main .rounded-3xl,
+.hcx-admin-main .rounded-2xl {
+  border-radius: 10px;
 }
 
 .hcx-admin-main .rounded-3xl.border,
 .hcx-admin-main .rounded-xl.border.bg-hcx-card,
 .hcx-admin-main .rounded-2xl.border.bg-hcx-card,
 .hcx-admin-main .hcx-panel {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.008));
-  background-color: rgba(20, 21, 25, 0.82);
-  border-color: rgba(255, 255, 255, 0.075);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 20px 40px -30px rgba(0, 0, 0, 0.9);
-  backdrop-filter: blur(14px);
+  position: relative;
+  background-image: linear-gradient(180deg, rgba(0, 255, 140, 0.035), rgba(0, 255, 140, 0.005));
+  background-color: rgba(5, 14, 9, 0.88);
+  border-color: rgba(0, 255, 140, 0.16);
+  box-shadow: inset 0 1px 0 rgba(0, 255, 140, 0.06), 0 20px 40px -30px rgba(0, 0, 0, 0.95);
+}
+
+.hcx-admin-main .rounded-3xl.border::before,
+.hcx-admin-main .hcx-panel::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 14px;
+  height: 14px;
+  border-top: 2px solid #00ff8c;
+  border-left: 2px solid #00ff8c;
+  border-top-left-radius: 10px;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.hcx-admin-main h2.text-sm.font-semibold {
+  font-family: var(--font-tech, ui-monospace, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 12px;
+}
+
+.hcx-admin-main table thead {
+  font-family: var(--font-tech, ui-monospace, monospace);
+  letter-spacing: 0.08em;
 }
 
 .hcx-admin-main table tbody {
-  background-color: rgba(20, 21, 25, 0.6);
+  background-color: rgba(5, 14, 9, 0.6);
 }
 
 .hcx-admin-main table tbody tr:hover {
-  background-color: rgba(79, 227, 193, 0.04);
+  background-color: rgba(0, 255, 140, 0.045);
 }
 
-.hcx-admin-main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]), select, textarea).rounded-lg {
-  background-color: #0e0f12;
+.hcx-admin-main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]), select, textarea) {
+  background-color: #020604;
+  border-color: rgba(0, 255, 140, 0.2);
 }
 
-.hcx-admin-main :is(a, button).rounded-lg.bg-hcx-cyan {
-  background-image: linear-gradient(90deg, #4FE3C1, #22b892);
-  color: #04130e;
-  box-shadow: 0 10px 30px -12px rgba(79, 227, 193, 0.7);
+.hcx-admin-main :is(input, select, textarea):focus {
+  border-color: #00ff8c;
+  box-shadow: 0 0 0 3px rgba(0, 255, 140, 0.15);
+}
+
+.hcx-admin-main :is(a, button).rounded-lg.bg-hcx-cyan,
+.hcx-admin-main :is(a, button).rounded-full.bg-hcx-cyan {
+  background-image: none;
+  background-color: #00ff8c;
+  color: #001a0d;
+  box-shadow: 0 0 24px -8px rgba(0, 255, 140, 0.8);
+}
+
+.hcx-admin-main :is(a, button).bg-hcx-cyan:hover {
+  background-color: #ffffff;
+}
+
+/* scrollbars */
+.hcx-admin-theme ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.hcx-admin-theme ::-webkit-scrollbar-thumb {
+  background: rgba(0, 255, 140, 0.2);
+  border-radius: 4px;
+}
+.hcx-admin-theme ::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 /* ------------------------------------------------------------------ */

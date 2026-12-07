@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { CloseIcon, HCXLogoIcon, MenuIcon } from "@/components/icons";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
@@ -19,22 +20,33 @@ export function AdminShell({
   newMessageCount = 0,
 }: AdminShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const pathname = usePathname();
+  const [clock, setClock] = useState("--:--:--");
+  useEffect(() => {
+    const tick = () =>
+      setClock(new Date().toLocaleTimeString("en-AU", { timeZone: "Australia/Sydney", hour12: false }));
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const path = (pathname ?? "/admin").replace(/^\/admin\/?/, "").replace(/\/[0-9a-f-]{20,}/g, "/…") || "overview";
+  const user = userEmail.split("@")[0] || "admin";
 
   return (
-    <div className="hcx-admin-theme min-h-screen bg-hcx-bg text-hcx-text lg:bg-[radial-gradient(1200px_600px_at_80%_-10%,rgba(79,227,193,0.10),transparent_60%),radial-gradient(900px_500px_at_-10%_110%,rgba(79,227,193,0.06),transparent_60%),#060607] lg:bg-fixed">
-      <div className="flex min-h-screen lg:p-3">
-        <div className="hcx-admin-window flex min-w-0 flex-1 lg:rounded-[28px] lg:border lg:border-[rgba(79,227,193,0.22)] lg:bg-[#0b0c0e] lg:shadow-[0_0_0_1px_rgba(255,255,255,0.02),0_0_40px_-10px_rgba(79,227,193,0.25),0_40px_120px_-40px_rgba(0,0,0,0.9)]">
-        <aside className="hidden w-64 shrink-0 border-r border-white/[0.06] bg-[#0e0f12] text-white lg:block lg:rounded-l-[28px]">
-          <div className="sticky top-3 flex h-[calc(100vh-1.5rem)] flex-col">
-            <div className="flex h-16 items-center px-5">
+    <div className="hcx-admin-theme hcx-admin-grid min-h-screen text-hcx-text lg:bg-fixed">
+      <div className="flex min-h-screen">
+        <div className="hcx-admin-window flex min-w-0 flex-1">
+        <aside className="hidden w-64 shrink-0 border-r border-[#00ff8c]/15 bg-[#020604]/95 text-white lg:block">
+          <div className="sticky top-0 flex h-screen flex-col">
+            <div className="flex h-16 items-center border-b border-[#00ff8c]/15 px-5">
               <Link href="/admin" className={`flex items-center gap-2.5 ${focusRing}`}>
                 <HCXLogoIcon className="shrink-0 text-hcx-cyan" />
                 <span className="leading-tight">
                   <span className="block text-sm font-semibold tracking-tight text-white">
                     Himal<span className="text-hcx-cyan">CyberX</span>
                   </span>
-                  <span className="block font-tech text-[10px] uppercase tracking-[0.16em] text-white/60">
-                    Admin console
+                  <span className="block font-tech text-[10px] uppercase tracking-[0.16em] text-[#00ff8c]/70">
+                    SOC console // v2
                   </span>
                 </span>
               </Link>
@@ -42,14 +54,21 @@ export function AdminShell({
             <div className="flex-1 overflow-y-auto px-3 py-5">
               <AdminSidebar newMessageCount={newMessageCount} />
             </div>
-            <div className="p-3">
+            <div className="space-y-2 border-t border-[#00ff8c]/15 p-3">
+              <div className="rounded-md border border-[#00ff8c]/15 bg-[#00ff8c]/[0.04] px-3 py-2 font-tech text-[10px] leading-relaxed text-[#8fbfa6]">
+                <p className="flex items-center gap-2 text-[#00ff8c]">
+                  <span className="hcx-blink h-1.5 w-1.5 rounded-full bg-[#00ff8c] shadow-[0_0_8px_#00ff8c]" aria-hidden="true" />
+                  SYSTEMS NOMINAL
+                </p>
+                <p className="mt-1">SYD {clock}</p>
+              </div>
               <Link
                 href="/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-white/80 transition-colors hover:border-hcx-cyan/40 hover:text-white ${focusRing}`}
+                className={`flex items-center justify-between rounded-md border border-[#00ff8c]/25 px-3 py-2 font-tech text-[11px] text-[#00ff8c] transition-colors hover:bg-[#00ff8c]/10 ${focusRing}`}
               >
-                View live site
+                &gt; open_live_site
                 <span aria-hidden="true">↗</span>
               </Link>
             </div>
@@ -65,7 +84,7 @@ export function AdminShell({
         )}
 
         <aside
-          className={`fixed inset-y-0 left-0 z-50 w-72 border-r border-white/10 bg-[#0e0f12] text-white transition-transform duration-200 lg:hidden ${
+          className={`fixed inset-y-0 left-0 z-50 w-72 border-r border-[#00ff8c]/20 bg-[#020604] text-white transition-transform duration-200 lg:hidden ${
             mobileNavOpen ? "translate-x-0" : "-translate-x-full"
           }`}
           aria-hidden={!mobileNavOpen}
@@ -78,8 +97,8 @@ export function AdminShell({
                   <span className="block text-sm font-semibold tracking-tight text-white">
                     Himal<span className="text-hcx-cyan">CyberX</span>
                   </span>
-                  <span className="block font-tech text-[10px] uppercase tracking-[0.16em] text-white/60">
-                    Admin console
+                  <span className="block font-tech text-[10px] uppercase tracking-[0.16em] text-[#00ff8c]/70">
+                    SOC console // v2
                   </span>
                 </span>
               </Link>
@@ -101,8 +120,8 @@ export function AdminShell({
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col bg-hcx-bg lg:overflow-clip lg:rounded-r-[28px] lg:bg-transparent">
-          <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-hcx-bg/85 backdrop-blur-xl lg:bg-[#0b0c0e]/85">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 border-b border-[#00ff8c]/15 bg-[#030805]/90 backdrop-blur-xl">
             <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
               <div className="flex items-center gap-3">
                 <button
@@ -114,21 +133,28 @@ export function AdminShell({
                 >
                   <MenuIcon className="h-5 w-5" />
                 </button>
+                <p className="hidden min-w-0 truncate font-tech text-[12px] text-[#8fbfa6] md:block">
+                  <span className="text-[#00ff8c]">{user}@hcx</span>:<span className="text-[#4FE3C1]">~/{path}</span>$
+                  <span className="hcx-blink ml-1 text-[#00ff8c]" aria-hidden="true">▋</span>
+                </p>
                 <Link
                   href="/admin/articles/new"
-                  className={`hidden items-center gap-1.5 rounded-full bg-hcx-cyan px-4 py-1.5 text-sm font-semibold text-hcx-bg transition-colors hover:bg-white sm:inline-flex ${focusRing}`}
+                  className={`hidden items-center gap-1.5 rounded-md border border-[#00ff8c]/50 px-3 py-1.5 font-tech text-[12px] text-[#00ff8c] transition-colors hover:bg-[#00ff8c]/10 sm:inline-flex md:hidden lg:inline-flex ${focusRing}`}
                 >
-                  <span aria-hidden="true">+</span>
-                  New article
+                  + new_article
                 </Link>
               </div>
               <div className="flex min-w-0 items-center gap-3">
+                <span className="hidden items-center gap-2 rounded-md border border-[#00ff8c]/20 px-2.5 py-1 font-tech text-[10px] tracking-[0.14em] text-[#00ff8c] xl:inline-flex">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#00ff8c] shadow-[0_0_8px_#00ff8c]" aria-hidden="true" />
+                  SESSION SECURE · TLS
+                </span>
                 <div className="hidden min-w-0 text-right sm:block">
-                  <p className="text-[11px] text-hcx-text-secondary/70">Signed in as</p>
+                  <p className="font-tech text-[10px] uppercase tracking-[0.14em] text-hcx-text-secondary/70">operator</p>
                   <p className="truncate text-sm font-medium text-hcx-text">{userEmail}</p>
                 </div>
                 <span
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hcx-cyan/40 bg-hcx-cyan/10 text-sm font-bold text-hcx-cyan"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#00ff8c]/40 bg-[#00ff8c]/10 font-tech text-sm font-bold text-[#00ff8c]"
                   aria-hidden="true"
                 >
                   {userEmail.trim().charAt(0).toUpperCase() || "A"}
