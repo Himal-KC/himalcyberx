@@ -287,6 +287,7 @@ export function revalidatePublishedContentPaths(
       }
       break;
     case "tutorial":
+      revalidatePath("/");
       revalidatePath("/admin/tutorials");
       revalidatePath("/tutorials");
       revalidatePath(`/tutorials/${slug}`);
@@ -295,6 +296,7 @@ export function revalidatePublishedContentPaths(
       }
       break;
     case "lab":
+      revalidatePath("/");
       revalidatePath("/admin/labs");
       revalidatePath("/cyber-lab");
       revalidatePath(`/cyber-lab/${slug}`);

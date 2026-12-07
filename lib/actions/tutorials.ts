@@ -32,6 +32,8 @@ export interface TutorialActionState {
 }
 
 function revalidateTutorialPaths(slug?: string) {
+  // The homepage live feed, map and featured section show the newest pieces.
+  revalidatePath("/");
   revalidatePath("/admin/tutorials");
   revalidatePath("/admin/tutorials/new");
   revalidatePath("/tutorials");
