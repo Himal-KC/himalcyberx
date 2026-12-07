@@ -447,7 +447,7 @@ body {
 .hcx-panel {
   position: relative;
   border: 1px solid var(--hcx-border);
-  background: linear-gradient(180deg, rgba(23, 20, 44, 0.85), rgba(17, 15, 32, 0.85));
+  background: linear-gradient(180deg, rgba(5, 16, 10, 0.88), rgba(3, 10, 6, 0.88));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 24px 60px -30px rgba(0, 0, 0, 0.6);
 }
 
@@ -514,12 +514,12 @@ html {
 .hcx-admin-main .rounded-xl.border,
 .hcx-admin-main .rounded-2xl.border,
 .hcx-admin-main .hcx-panel.rounded-2xl {
-  border-radius: 1.5rem;
+  border-radius: 10px;
 }
 
 .hcx-admin-main .rounded-xl.border.bg-hcx-card,
 .hcx-admin-main .rounded-2xl.border.bg-hcx-card {
-  background-color: rgba(23, 20, 44, 0.7);
+  background-color: rgba(5, 14, 9, 0.88);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
@@ -536,7 +536,7 @@ html {
 }
 
 .hcx-admin-main table tbody {
-  background-color: rgba(23, 20, 44, 0.55);
+  background-color: rgba(5, 14, 9, 0.6);
 }
 
 .hcx-admin-main table tbody tr {
@@ -548,19 +548,21 @@ html {
 }
 
 .hcx-admin-main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]), select, textarea).rounded-lg {
-  border-radius: 0.9rem;
-  background-color: #0d0b1c;
+  border-radius: 8px;
+  background-color: #020604;
+  border-color: rgba(0, 255, 140, 0.2);
 }
 
 .hcx-admin-main :is(a, button).rounded-lg.bg-hcx-cyan {
-  border-radius: 9999px;
-  background-image: linear-gradient(90deg, #00ff8c, #00c46c);
-  color: #fff;
+  border-radius: 8px;
+  background-image: none;
+  background-color: #00ff8c;
+  color: #001a0d;
   box-shadow: 0 10px 30px -12px rgba(0,255,140, 0.8);
 }
 
 .hcx-admin-main :is(a, button).rounded-lg.border.border-hcx-border {
-  border-radius: 9999px;
+  border-radius: 8px;
 }
 
 .hcx-admin-main .font-tech.uppercase.text-hcx-cyan {
