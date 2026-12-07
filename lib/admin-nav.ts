@@ -9,7 +9,7 @@ export const adminNavItems: AdminNavItem[] = [
   { label: "Review Desk", href: "/admin/review", group: "Workspace" },
   { label: "Analytics", href: "/admin/analytics", group: "Workspace" },
   { label: "Articles", href: "/admin/articles", group: "Content" },
-  { label: "HCX Agent", href: "/admin/agent", group: "Workspace" },
+  { label: "Agent Studio", href: "/admin/agent", group: "Workspace" },
   { label: "Categories", href: "/admin/categories", group: "Content" },
   { label: "Cyber Labs", href: "/admin/labs", group: "Content" },
   { label: "Tutorials", href: "/admin/tutorials", group: "Content" },
