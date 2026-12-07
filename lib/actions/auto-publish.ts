@@ -66,7 +66,8 @@ export async function retryAutoPublishJob(jobId: string): Promise<RetryAutoPubli
       restartFromDraft
         ? {
             status: "pending",
-            step: "cleanup",
+            // The auto-publisher (v2) picks up a written draft at the fact-check.
+            step: "review",
             attempts: 0,
             revision_attempts: 0,
             locked_until: null,
@@ -96,7 +97,7 @@ export async function retryAutoPublishJob(jobId: string): Promise<RetryAutoPubli
   return {
     ok: true,
     message: restartFromDraft
-      ? "Queued: the draft will be cleaned, re-reviewed and published if it passes."
+      ? "Queued: the draft will be fact-checked again and published if it passes."
       : "Queued: a new topic will be researched.",
   };
 }
