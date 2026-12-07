@@ -94,7 +94,8 @@ export function extractLabCategories(
 }
 
 export function selectFeaturedLab(labs: PublicLabCard[]): PublicLabCard | null {
-  return labs.find((lab) => lab.featured) ?? null;
+  // The newest lab is featured, so it changes every day.
+  return labs[0] ?? null;
 }
 
 export function filterCyberLabs(
