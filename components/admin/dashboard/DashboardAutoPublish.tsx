@@ -121,10 +121,10 @@ export async function DashboardAutoPublish() {
                     </Link>
                   ) : job.agent_run_id && job.status !== "running" ? (
                     <Link
-                      href={`/admin/agent?run=${job.agent_run_id}`}
+                      href="/admin/review"
                       className={`text-xs font-medium text-hcx-cyan hover:underline ${focusRing}`}
                     >
-                      Open in agent
+                      Open in Review Desk
                     </Link>
                   ) : null}
                   {job.status === "needs_review" || job.status === "failed" ? (
