@@ -179,3 +179,54 @@ export function verifiedCoverStats(stats: CoverStat[] | undefined, evidence: str
     })
     .slice(0, 4);
 }
+
+/**
+ * Free fallback artwork when the image model is unavailable (for example the
+ * daily Cloudflare allowance is used up): an abstract "signal" composition in
+ * the site palette, varied by a seed so covers don't all look the same.
+ */
+export async function proceduralArtwork(seedText: string): Promise<Buffer> {
+  let seed = 0;
+  for (const char of seedText) seed = (seed * 31 + char.charCodeAt(0)) >>> 0;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  const cx = 300 + rand() * 220;
+  const cy = 330 + rand() * 200;
+  const rings = Array.from({ length: 9 }, (_, index) => {
+    const radius = 60 + index * (38 + rand() * 14);
+    const dash = `${4 + Math.round(rand() * 30)} ${6 + Math.round(rand() * 26)}`;
+    const opacity = (0.55 - index * 0.05).toFixed(2);
+    return `<circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="${radius.toFixed(0)}" fill="none" stroke="#00ff8c" stroke-opacity="${opacity}" stroke-width="${index % 3 === 0 ? 2 : 1}" stroke-dasharray="${dash}"/>`;
+  }).join("");
+  const nodes = Array.from({ length: 26 }, () => {
+    const angle = rand() * Math.PI * 2;
+    const distance = 80 + rand() * 360;
+    const x = cx + Math.cos(angle) * distance;
+    const y = cy + Math.sin(angle) * distance * 0.8;
+    const size = 2 + rand() * 4;
+    return `<line x1="${cx.toFixed(0)}" y1="${cy.toFixed(0)}" x2="${x.toFixed(0)}" y2="${y.toFixed(0)}" stroke="#00ff8c" stroke-opacity="${(0.05 + rand() * 0.12).toFixed(2)}"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${size.toFixed(1)}" fill="${rand() > 0.85 ? "#ffb020" : "#00ff8c"}" fill-opacity="${(0.5 + rand() * 0.5).toFixed(2)}"/>`;
+  }).join("");
+  const grid = Array.from({ length: 49 }, (_, index) => `<line x1="${index * 32}" y1="0" x2="${index * 32}" y2="${HEIGHT}" stroke="#00ff8c" stroke-opacity="0.035"/>`).join("") +
+    Array.from({ length: 28 }, (_, index) => `<line x1="0" y1="${index * 32}" x2="${WIDTH}" y2="${index * 32}" stroke="#00ff8c" stroke-opacity="0.035"/>`).join("");
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
+  <defs>
+    <radialGradient id="glow" cx="${(cx / WIDTH).toFixed(3)}" cy="${(cy / HEIGHT).toFixed(3)}" r="0.45">
+      <stop offset="0" stop-color="#00ff8c" stop-opacity="0.35"/>
+      <stop offset="0.35" stop-color="#00a85a" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#030805" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="#030805"/>
+  ${grid}
+  <rect width="100%" height="100%" fill="url(#glow)"/>
+  ${rings}
+  ${nodes}
+  <circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="10" fill="#00ff8c"/>
+  <circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="22" fill="none" stroke="#00ff8c" stroke-width="2"/>
+</svg>`;
+  return sharp(Buffer.from(svg)).png().toBuffer();
+}
