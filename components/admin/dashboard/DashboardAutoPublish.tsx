@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { splitNewsTopic } from "@/lib/auto-publish/news-topic";
 import { createClient } from "@/lib/supabase/server";
 import { AutoPublishTestRunButtons } from "@/components/admin/dashboard/AutoPublishTestRunButtons";
 import { AutoPublishRetryButton } from "@/components/admin/dashboard/AutoPublishRetryButton";
@@ -86,7 +87,7 @@ export async function DashboardAutoPublish() {
                     {job.run_date} · {typeLabel[job.content_type]}
                     {job.status === "running" ? ` · step: ${job.step.replace("_", " ")}` : ""}
                   </p>
-                  <p className="mt-1 text-sm font-medium text-hcx-text">{job.topic}</p>
+                  <p className="mt-1 text-sm font-medium text-hcx-text">{splitNewsTopic(job.topic).headline}</p>
                   {job.last_error && job.status !== "published" ? (
                     <p className="mt-1 line-clamp-3 text-xs text-hcx-text-secondary">{job.last_error}</p>
                   ) : null}

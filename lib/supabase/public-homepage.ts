@@ -108,6 +108,12 @@ function buildFeaturedContent(
     items.push(item);
   }
 
+  // Featured changes every day: the newest article (the big card), then the
+  // newest tutorial and lab. Hand-picked "featured" items fill any gap.
+  if (articles[0]) add(mapFeaturedArticle(articles[0]));
+  if (tutorials[0]) add(mapFeaturedTutorial(tutorials[0]));
+  if (labs[0]) add(mapFeaturedLab(labs[0]));
+
   for (const article of articles.filter((entry) => entry.featured)) {
     add(mapFeaturedArticle(article));
   }

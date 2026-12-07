@@ -1,4 +1,5 @@
 import "server-only";
+import { splitNewsTopic } from "@/lib/auto-publish/news-topic";
 
 import { z } from "zod";
 
@@ -130,7 +131,7 @@ function addUsage(state: SimpleState, delta: Partial<AiUsage>): AiUsage {
   };
 }
 
-const MAX_SOURCE_CHARS = 3500;
+const MAX_SOURCE_CHARS = 4500;
 const MAX_SOURCES = 8;
 const MAX_REVIEW_PASSES = 2;
 const MAX_WRITE_ATTEMPTS = 2;
@@ -141,7 +142,7 @@ const SECTION_FIELDS: Record<AgentContentType, Array<{ key: string; label: strin
       key: "content",
       label: "Article body HTML",
       guide:
-        "Full article body: lede paragraph(s), an at-a-glance <ul> where it fits, analysis sections with <h2> headings, a numbered 'What to do now' list, and a final <h2>Key takeaways</h2> with 3-5 <li>. Do NOT add a Sources section (it is added automatically).",
+        "Full article body: a strong lede (what happened, when, who reported it), an at-a-glance <ul>, then 4-6 <h2> sections such as background, how the attack or flaw works, who is affected and why it matters, the wider context (related incidents or trends from the sources), a numbered 'What to do now' list with concrete actions, and a final <h2>Key takeaways</h2> with 3-5 <li>. Do NOT add a Sources section (it is added automatically).",
     },
   ],
   tutorial: [
@@ -358,7 +359,7 @@ ${describeFields(contentType)}
 - imageConcept: ONE calm editorial visual metaphor for the cover image, max three physical elements, no text, no logos, no hooded hackers, no padlocks/shields, no code rain.
 - imageAlt: a factual description of that image for screen readers (under 140 chars).
 - citedSourceIds: ids of the sources you relied on.
-${contentType === "article" ? "Articles: 700-1100 words. Lead with the concrete news." : "Tutorials and labs: 900-1600 words, practical and step by step. Keep the focus on the technique; do not invent incidents, statistics or CVEs."}`;
+${contentType === "article" ? "Articles: 1300-1800 words. Lead with the concrete news. Depth comes from explanation, context and practical guidance, never from padding or repetition." : "Tutorials and labs: 1800-2600 words, practical and step by step, with at least 6 detailed steps, example output for each important command and a troubleshooting section. Keep the focus on the technique; do not invent incidents, statistics or CVEs."}`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -367,7 +368,25 @@ ${contentType === "article" ? "Articles: 700-1100 words. Lead with the concrete 
 
 async function stepResearch(service: ServiceSupabase, job: SimpleJob): Promise<SimpleStepResult> {
   const sources: SourceDoc[] = [];
+  const { headline, url: storyUrl } = splitNewsTopic(job.topic);
   const cves = extractCveIds(job.topic).slice(0, 2);
+
+  // Daily news: the original report is always the first source.
+  if (storyUrl) {
+    const pages = await fetchAuthoritativeSourcePages([{ url: storyUrl }]);
+    const page = pages.get(storyUrl);
+    const text = page?.status === "ok" && page.text ? page.text.replace(/\s+/g, " ").trim() : "";
+    if (text.length < 400) {
+      return { next: "research", swapTopic: true, message: "The news story could not be read; picking another story." };
+    }
+    sources.push({
+      id: "S1",
+      title: headline,
+      url: storyUrl,
+      publisher: new URL(storyUrl).hostname.replace(/^www\./, ""),
+      text: text.slice(0, MAX_SOURCE_CHARS * 2),
+    });
+  }
 
   for (const cveId of cves) {
     const [kev, nvd] = await Promise.all([lookupKevEntry(cveId), verifyCveWithNvd(cveId)]);
@@ -415,8 +434,8 @@ async function stepResearch(service: ServiceSupabase, job: SimpleJob): Promise<S
 
   const queries =
     job.content_type === "article"
-      ? [job.topic, ...cves.map((cve) => `${cve} advisory patch`)]
-      : [job.topic, `${job.topic} documentation`];
+      ? [headline, ...cves.map((cve) => `${cve} advisory patch`)]
+      : [headline, `${headline} documentation`];
   const search = await searchAuthoritativeSourcesForQueries(queries.slice(0, 3));
   if (!search.ok && sources.length === 0) {
     return { next: "research", retry: true, message: search.error ?? "Search failed." };
@@ -508,8 +527,9 @@ async function stepGenerate(service: ServiceSupabase, job: SimpleJob, state: Sim
     instructions: HOUSE_STYLE,
     name: "hcx_draft",
     schema: buildDraftSchema(job.content_type, slugs),
-    maxOutputTokens: 12000,
-    prompt: `Topic: ${job.topic}
+    maxOutputTokens: 20000,
+    prompt: `Topic: ${splitNewsTopic(job.topic).headline}
+${splitNewsTopic(job.topic).url ? "This is today's news: S1 is the original report, published in the last 48 hours. Lead with what happened, when, and who reported it, then explain the background, impact and what defenders should do. Do not present older events as new." : ""}
 Today's date (Sydney): ${new Date().toLocaleDateString("en-AU", { timeZone: "Australia/Sydney", day: "numeric", month: "long", year: "numeric" })}
 
 ${describeOutputRules(job.content_type)}
@@ -577,7 +597,7 @@ Do not report or edit things that are already fine. Report each problem you foun
 verdict "reject" ONLY when the main subject itself cannot be supported by the sources (for example the sources are about a different product or event); give rejectReason (otherwise empty). Otherwise verdict "publish". qualityScore 0-100 for the draft after your edits.`,
     name: "hcx_review",
     schema: buildReviewSchema(job.content_type),
-    maxOutputTokens: 12000,
+    maxOutputTokens: 20000,
     prompt: `Topic: ${job.topic}
 ${known.length > 0 ? `Automated checks already found: ${known.join(" ")}\n` : ""}
 ${job.content_type === "article" ? `Allowed categories: ${slugs.join(", ")}` : ""}
