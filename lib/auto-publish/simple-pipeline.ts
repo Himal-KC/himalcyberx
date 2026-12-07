@@ -115,6 +115,8 @@ interface SimpleState {
   qualityScore?: number;
   image?: { url: string; alt: string };
   usage?: AiUsage;
+  /** Set when the fact-check approved the draft and the voice edit is next. */
+  voicePending?: boolean;
   /** Set after a draft came back too short and was sent back once. */
   lengthRetry?: { words: number; draft: SimpleDraft };
 }
@@ -343,6 +345,7 @@ Voice: an experienced security journalist and practitioner (think BleepingComput
 - Active voice, short paragraphs (2-4 sentences), plain English, Australian/British spelling (organisation, analyse, prioritise).
 - No filler openings, no hype words, no marketing tone, no emojis.
 - Sound like a person, not a chatbot. Vary sentence length; mix short punchy sentences with longer ones. Use contractions (it's, don't, they've). Say things plainly and directly, with a point of view where the facts support one.
+- Always name who found or said something ("Rapid7's quarterly report found…", "Mandiant says…"), never "recent telemetry", "industry data" or "researchers" alone. Open with the concrete news, never with scene-setting about the state of security.
 - Never use these AI-sounding words and phrases: delve, landscape, realm, tapestry, navigate (figuratively), crucial, pivotal, robust, seamless, leverage, harness, bolster, underscore(s), showcase, testament, ever-evolving, ever-changing, in today's digital world, in an era of, it is important to note, it's worth noting, moreover, furthermore, additionally (to start a sentence), in conclusion, ultimately, game-changer, paradigm, unprecedented, a stark reminder, serves as a reminder, highlights the importance, plays a vital role, not just X but Y, double-edged sword, cat-and-mouse.
 - Make it easy to scan: where it helps, add one or two labelled paragraphs that start with <strong>Warning:</strong> (an urgent risk or patch priority) or <strong>Tip:</strong> (a practical detection or hardening tip), and one short <blockquote><p>pull quote</p></blockquote> that restates a key point in your own words.
 - Don't end sections with a tidy one-line moral. Don't stack three adjectives. Use em dashes sparingly (at most two per piece).
@@ -670,6 +673,8 @@ const AI_TELLS = [
   "in an era of", "it is important to note", "it's worth noting", "moreover", "furthermore", "in conclusion",
   "game-changer", "game changer", "paradigm", "unprecedented", "a stark reminder", "serves as a reminder",
   "highlights the importance", "plays a vital role", "double-edged sword", "cat-and-mouse",
+  "compressed dramatically", "fundamental shift", "compounding this", "operating tempo", "threat landscape",
+  "in a matter of days", "recent telemetry", "operationalise", "operationalize", "increasingly hostile",
 ];
 
 /** AI-sounding phrases found in the draft (sent to the editor to rewrite). */
@@ -698,9 +703,78 @@ function deterministicProblems(draft: SimpleDraft): string[] {
   return problems;
 }
 
+const VOICE_EDITOR = `You are the copy chief at HimalCyberX. The draft below is already fact-checked. Your only job is to make it read like an experienced human security journalist wrote it, not an AI.
+Return precise edits (field, find = an exact unique snippet copied from that field, replace = your rewrite). Rewrite only sentences that sound machine-written; leave good sentences alone.
+Fix these patterns:
+- Scene-setting openers ("Security teams face an increasingly…", "In today's…"). Open with the concrete fact: who, what, when.
+- Faceless attribution ("recent telemetry from major providers", "industry data", "recent quarterly reporting", "researchers found"). Name the organisation from the SOURCES list and link it (<a href="SOURCE_URL">Rapid7's Q3 report</a>), e.g. "Rapid7's latest quarterly report found 38%…".
+- Stock phrases: compressed dramatically, fundamental shift, compounding this challenge, where X once… now Y, in a matter of days or even hours, operating tempo, threat landscape, ever-evolving, crucial, robust, leverage, moreover, furthermore, underscores, highlights the importance, a stark reminder.
+- Abstract nouns where a verb would do ("operationalise flaws" becomes "turn flaws into working attacks").
+- Monotone rhythm: break up long sentences; add the occasional short one. Use contractions.
+Hard rules: never change a fact, number, date, name, CVE id, command, code block or link target; never add new claims; keep HTML valid; keep Australian/British spelling. Return at most 25 edits.`;
+
+async function stepVoice(service: ServiceSupabase, job: SimpleJob, state: SimpleState): Promise<SimpleStepResult> {
+  const draft = state.draft as SimpleDraft;
+  const result = await callStructured({
+    model: HCX_REVIEW_MODEL,
+    instructions: VOICE_EDITOR,
+    name: "hcx_voice",
+    schema: z.object({
+      edits: z.array(
+        z.object({
+          field: z.enum([...EDITABLE_TEXT_FIELDS, ...SECTION_FIELDS[job.content_type].map((field) => field.key)] as [string, ...string[]]),
+          find: z.string(),
+          replace: z.string(),
+        }),
+      ),
+    }),
+    maxOutputTokens: 16000,
+    prompt: `AI-sounding phrases found automatically: ${findAiTells(draft).join(", ") || "none listed (still check the patterns above)"}
+
+DRAFT (copy "find" text exactly from here):
+${[
+  ...EDITABLE_TEXT_FIELDS.map((field) => `=== field: ${field} ===\n${String((draft as unknown as Record<string, string>)[field] ?? "")}`),
+  ...SECTION_FIELDS[job.content_type].map((field) => `=== field: ${field.key} ===\n${draft.sections[field.key] ?? ""}`),
+].join("\n\n")}
+
+SOURCES you may name and link (titles and URLs only):
+${state.sources.map((source) => `[${source.id}] ${source.title}${source.publisher ? ` (${source.publisher})` : ""} ${source.url}`).join("\n")}`,
+  });
+
+  if (!result.ok) {
+    // The voice edit is a polish step: if it fails, publish the checked draft.
+    await saveState(service, job.agent_run_id ?? "", { ...state, voicePending: false });
+    return { next: "image", message: `Voice edit skipped (${result.error.slice(0, 120)}).` };
+  }
+
+  // Guard: drop any edit that changes numbers, CVE ids or code.
+  const facts = (text: string) => (text.match(/CVE-\d{4}-\d+|\d[\d.,]*%?|<code>|<pre>/gi) ?? []).sort().join("|");
+  const safe = result.value.edits.filter((edit) => facts(edit.find) === facts(edit.replace.replace(/<a [^>]*>|<\/a>/g, "")) || !/\d|<code>|<pre>/.test(edit.find));
+  const edited = applyEdits(draft, safe);
+  const regressions = deterministicProblems(edited.draft).length > deterministicProblems(draft).length;
+  const finalDraft = regressions ? draft : edited.draft;
+
+  await saveState(service, job.agent_run_id ?? "", {
+    ...state,
+    draft: finalDraft,
+    voicePending: false,
+    usage: addUsage(state, { ...result.usage, calls: 1 }),
+  });
+  return {
+    next: "image",
+    message: regressions
+      ? "Voice edit discarded (it introduced problems)."
+      : `Voice edit: ${edited.applied} sentences rewritten to read naturally. ${findAiTells(finalDraft).length === 0 ? "No AI-sounding phrases left." : `Still flagged: ${findAiTells(finalDraft).join(", ")}.`}`,
+  };
+}
+
 async function stepReview(service: ServiceSupabase, job: SimpleJob, state: SimpleState): Promise<SimpleStepResult> {
   if (!state.draft) {
     return { next: "generate", message: "No draft yet; writing it." };
+  }
+
+  if (state.voicePending) {
+    return stepVoice(service, job, state);
   }
 
   const slugs = state.articleCategories.map((category) => category.slug);
@@ -765,13 +839,19 @@ ${describeSources(state.sources)}`,
     ...review.problems.slice(0, 8).map((problem) => `${problem.severity}${problem.fixed ? " (fixed)" : ""}: ${problem.issue}`),
   ].slice(-16);
 
-  await saveState(service, job.agent_run_id ?? "", {
+  const reviewedState: SimpleState = {
     ...state,
     draft: corrected,
     reviewNotes: notes,
     qualityScore: Math.round(review.qualityScore),
     usage: addUsage(state, { ...result.usage, calls: 1 }),
-  });
+  };
+  await saveState(service, job.agent_run_id ?? "", reviewedState);
+  // Approved drafts get one voice edit (as its own run of this step) before the cover.
+  const toVoice = async (message: string): Promise<SimpleStepResult> => {
+    await saveState(service, job.agent_run_id ?? "", { ...reviewedState, voicePending: true });
+    return { next: "review", message: `${message} Voice edit next.` };
+  };
 
   const summary = `Fact-check pass ${passes}: quality ${Math.round(review.qualityScore)}, ${fixedCount} fixes applied${
     review.problems.length > 0 ? ` (${review.problems.slice(0, 3).map((problem) => problem.issue.slice(0, 120)).join(" | ")})` : ""
@@ -783,7 +863,7 @@ ${describeSources(state.sources)}`,
     review.problems.some((problem) => problem.severity === "major");
 
   if (!needsAnotherPass) {
-    return { next: "image", message: `${summary} Approved.` };
+    return toVoice(`${summary} Approved.`);
   }
 
   if (passes < MAX_REVIEW_PASSES) {
@@ -795,7 +875,7 @@ ${describeSources(state.sources)}`,
   }
 
   if (unfixedMajor.length === 0 && remaining.length === 0 && review.qualityScore >= 75) {
-    return { next: "image", message: `${summary} Approved after ${passes} passes.` };
+    return toVoice(`${summary} Approved after ${passes} passes.`);
   }
 
   if (job.research_improvements + 1 < MAX_WRITE_ATTEMPTS) {
