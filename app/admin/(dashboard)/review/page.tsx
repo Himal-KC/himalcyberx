@@ -73,7 +73,7 @@ export default async function ReviewDeskPage({
                       scroll={false}
                       className={`flex items-start gap-3 rounded-2xl border p-2.5 transition ${focusRing} ${
                         active
-                          ? "border-transparent bg-gradient-to-r from-[#4FE3C1] to-[#2fcf9f] text-[#04130e]"
+                          ? "border-transparent bg-gradient-to-r from-[#00ff8c] to-[#00e07c] text-[#04130e]"
                           : "border-hcx-border bg-hcx-bg/40 hover:border-hcx-cyan/30"
                       }`}
                     >

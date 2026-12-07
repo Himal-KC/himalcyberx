@@ -55,7 +55,7 @@ export default async function AdminSubscribersPage({
             value: countSince(subscribers.map((subscriber) => subscriber.subscribed_at), 7),
             note: "Last 7 days",
             spark: weeklyCounts(subscribers.map((subscriber) => subscriber.subscribed_at)),
-            color: "#4FE3C1",
+            color: "#00ff8c",
           },
           {
             label: "Unsubscribed",

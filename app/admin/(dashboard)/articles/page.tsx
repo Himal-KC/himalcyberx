@@ -73,7 +73,7 @@ export default async function AdminArticlesPage({
             value: articles.filter((article) => article.ai_generated && article.status === "published").length,
             note: "Written by the auto-publisher",
             spark: weeklyCounts(articles.filter((article) => article.ai_generated).map((article) => article.published_at)),
-            color: "#4FE3C1",
+            color: "#00ff8c",
           },
           {
             label: "Avg quality",

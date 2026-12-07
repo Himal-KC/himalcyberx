@@ -12,7 +12,7 @@ import { Sparkline } from "@/components/admin/ui/Sparkline";
  */
 
 const TYPE_META: Record<InsightContentType, { label: string; color: string; dot: string }> = {
-  article: { label: "Articles", color: "#4FE3C1", dot: "bg-hcx-cyan" },
+  article: { label: "Articles", color: "#00ff8c", dot: "bg-hcx-cyan" },
   tutorial: { label: "Tutorials", color: "#9D8CFF", dot: "bg-[#9D8CFF]" },
   lab: { label: "Labs", color: "#ffb020", dot: "bg-hcx-orange" },
 };
@@ -83,7 +83,7 @@ export function DashboardKpiCards({
       badge: <ChangeBadge current={insights.views.last7} previous={insights.views.previous7} />,
       href: "/admin/analytics",
       spark: insights.sparks.views,
-      color: "#4FE3C1",
+      color: "#00ff8c",
     },
     {
       label: "Published content",
@@ -92,7 +92,7 @@ export function DashboardKpiCards({
       badge: <ChangeBadge current={publishedRecent} previous={publishedPrevious} />,
       href: "/admin/articles",
       spark: insights.sparks.published,
-      color: "#4FE3C1",
+      color: "#00ff8c",
     },
     {
       label: "Subscribers",
@@ -108,7 +108,7 @@ export function DashboardKpiCards({
       note: "Last 20 articles",
       href: "/admin/articles",
       spark: insights.sparks.quality,
-      color: "#a7f3d0",
+      color: "#b3ffd9",
     },
   ];
 
@@ -139,7 +139,7 @@ export function DashboardKpiCards({
 
 export function PipelineRow({ insights }: { insights: DashboardInsights }) {
   const max = Math.max(1, ...insights.pipeline.map((stage) => stage.count));
-  const colors = ["#a7f3d0", "#4FE3C1", "#2fcf9f", "#ffb020", "#4FE3C1"];
+  const colors = ["#b3ffd9", "#00ff8c", "#00e07c", "#ffb020", "#00ff8c"];
   return (
     <section className={card} aria-label="Auto-publisher pipeline">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -199,8 +199,8 @@ export function MonthlyGoalCard({ insights }: { insights: DashboardInsights }) {
           <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
             <defs>
               <linearGradient id="hcx-goal" x1="0" x2="1" y1="0" y2="1">
-                <stop offset="0%" stopColor="#4FE3C1" />
-                <stop offset="100%" stopColor="#4FE3C1" />
+                <stop offset="0%" stopColor="#00ff8c" />
+                <stop offset="100%" stopColor="#00ff8c" />
               </linearGradient>
             </defs>
             <circle cx="50" cy="50" r={radius} fill="none" stroke="rgba(169,163,199,0.12)" strokeWidth="9" />
@@ -238,8 +238,8 @@ function Gauge({ value }: { value: number | null }) {
     <svg viewBox="0 0 128 72" className="h-20 w-36" aria-hidden="true">
       <defs>
         <linearGradient id="hcx-gauge" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0%" stopColor="#22b892" />
-          <stop offset="100%" stopColor="#4FE3C1" />
+          <stop offset="0%" stopColor="#00c46c" />
+          <stop offset="100%" stopColor="#00ff8c" />
         </linearGradient>
       </defs>
       <path d="M12 64 A52 52 0 0 1 116 64" fill="none" stroke="rgba(169,163,199,0.14)" strokeWidth="10" strokeLinecap="round" />
@@ -306,7 +306,7 @@ export function TodayHighlightCard({ insights }: { insights: DashboardInsights }
   const total = Math.max(3, insights.todayJobs.length);
   return (
     <section
-      className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#4FE3C1] via-[#2fcf9f] to-[#17a57e] p-5 text-[#04130e] shadow-[0_20px_60px_-20px_rgba(79,227,193,0.55)]"
+      className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#00ff8c] via-[#00e07c] to-[#00a85a] p-5 text-[#04130e] shadow-[0_20px_60px_-20px_rgba(0,255,140,0.55)]"
       aria-label="Today's publishing"
     >
       <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/25 blur-2xl" />
@@ -422,7 +422,7 @@ export function ReadersByCountryCard({ insights }: { insights: DashboardInsights
                 <span className="tabular-nums text-hcx-text-secondary">{formatNumber(row.value)}</span>
               </div>
               <div className="mt-1 h-1.5 rounded-full bg-hcx-border">
-                <div className="h-1.5 rounded-full bg-gradient-to-r from-[#22b892] to-[#4FE3C1]" style={{ width: `${Math.max(4, (row.value / max) * 100)}%` }} />
+                <div className="h-1.5 rounded-full bg-gradient-to-r from-[#00c46c] to-[#00ff8c]" style={{ width: `${Math.max(4, (row.value / max) * 100)}%` }} />
               </div>
             </li>
           ))}
@@ -457,7 +457,7 @@ export function WeeklyPublishingChart({ insights }: { insights: DashboardInsight
               <div
                 className={`w-full max-w-10 rounded-full ${
                   week.current
-                    ? "bg-gradient-to-t from-[#17a57e] to-[#4FE3C1] shadow-[0_10px_30px_-8px_rgba(79,227,193,0.7)]"
+                    ? "bg-gradient-to-t from-[#00a85a] to-[#00ff8c] shadow-[0_10px_30px_-8px_rgba(0,255,140,0.7)]"
                     : "bg-[repeating-linear-gradient(135deg,rgba(169,163,199,0.16)_0_4px,rgba(169,163,199,0.06)_4px_8px)]"
                 }`}
                 style={{ height: `${height}%` }}
