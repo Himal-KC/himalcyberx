@@ -26,6 +26,8 @@ export interface LabActionState {
 }
 
 function revalidateLabPaths(slug?: string) {
+  // The homepage live feed, map and featured section show the newest pieces.
+  revalidatePath("/");
   revalidatePath("/admin/labs");
   revalidatePath("/admin/labs/new");
   revalidatePath("/cyber-lab");
