@@ -39,10 +39,10 @@ async function loadGoogleFont(family: string, weight: number, text: string): Pro
 }
 
 function headlineSize(text: string): number {
-  if (text.length <= 22) return 104;
-  if (text.length <= 32) return 88;
-  if (text.length <= 44) return 74;
-  return 62;
+  if (text.length <= 16) return 100;
+  if (text.length <= 24) return 86;
+  if (text.length <= 34) return 72;
+  return 60;
 }
 
 /** Composites the typeset cover over the generated artwork. Returns a PNG buffer. */
@@ -65,6 +65,17 @@ export async function composeCover(artwork: Buffer, text: CoverText): Promise<Bu
   ].filter((font): font is NonNullable<typeof font> => font !== null);
 
   const green = "#00ff8c";
+  // Split the headline so the last part can be highlighted in green.
+  const words = headline.split(/\s+/).filter(Boolean);
+  const splitAt = words.length <= 2 ? words.length - 1 : Math.ceil(words.length / 2);
+  const lead = words.slice(0, splitAt).join(" ");
+  const accent = words.slice(splitAt).join(" ");
+  const size = headlineSize(headline);
+
+  // Layout notes: site cards crop the cover to about 2.4:1 and put a category
+  // chip over the top-left corner, so all text sits in the right half, inside
+  // the vertical band that survives the crop (roughly y 140-720).
+  const left = 760;
   const response = new ImageResponse(
     (
       <div style={{ width: WIDTH, height: HEIGHT, display: "flex", position: "relative", background: "#030805" }}>
@@ -79,85 +90,73 @@ export async function composeCover(artwork: Buffer, text: CoverText): Promise<Bu
             height: HEIGHT,
             display: "flex",
             backgroundImage:
-              "linear-gradient(90deg, rgba(3,8,5,0.97) 0%, rgba(3,8,5,0.9) 38%, rgba(3,8,5,0.45) 66%, rgba(3,8,5,0.08) 100%)",
+              "linear-gradient(90deg, rgba(3,8,5,0.05) 0%, rgba(3,8,5,0.35) 35%, rgba(3,8,5,0.92) 52%, rgba(3,8,5,0.97) 100%)",
           }}
         />
+        {/* soft green glow behind the text column */}
         <div
           style={{
             position: "absolute",
-            left: 0,
-            bottom: 0,
-            width: WIDTH,
-            height: 300,
+            top: 0,
+            left: 600,
+            width: 936,
+            height: HEIGHT,
             display: "flex",
-            backgroundImage: "linear-gradient(0deg, rgba(3,8,5,0.95) 0%, rgba(3,8,5,0) 100%)",
+            backgroundImage: "radial-gradient(circle at 70% 45%, rgba(0,255,140,0.10), rgba(0,255,140,0) 60%)",
           }}
         />
-        {/* thin frame + corner marks */}
-        <div style={{ position: "absolute", top: 28, left: 28, right: 28, bottom: 28, display: "flex", border: "1px solid rgba(0,255,140,0.22)" }} />
-        <div style={{ position: "absolute", top: 26, left: 26, width: 34, height: 34, display: "flex", borderTop: `4px solid ${green}`, borderLeft: `4px solid ${green}` }} />
-        <div style={{ position: "absolute", bottom: 26, right: 26, width: 34, height: 34, display: "flex", borderBottom: `4px solid ${green}`, borderRight: `4px solid ${green}` }} />
+        {/* divider between artwork and text */}
+        <div style={{ position: "absolute", top: 150, left: left - 48, width: 3, height: 560, display: "flex", backgroundImage: `linear-gradient(180deg, rgba(0,255,140,0), ${green}, rgba(0,255,140,0))` }} />
 
-        {/* type tag, top right (top left is covered by the site's category chip) */}
-        <div style={{ position: "absolute", top: 64, right: 72, display: "flex", alignItems: "center", fontFamily: "Mono", fontSize: 22, letterSpacing: 4, color: green }}>
-          <div style={{ width: 12, height: 12, borderRadius: 6, background: green, marginRight: 14, display: "flex" }} />
-          {text.typeLabel.toUpperCase()}
-        </div>
-
-        <div style={{ position: "absolute", left: 88, top: 150, width: 940, display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", fontFamily: "Mono", fontSize: 22, letterSpacing: 3, color: "#8fbfa6" }}>
-            {`// ${text.category.toUpperCase()}`}
-          </div>
-          <div style={{ display: "flex", width: 120, height: 6, background: green, marginTop: 22, marginBottom: 26 }} />
-          <div
-            style={{
-              display: "flex",
-              fontFamily: "Display",
-              fontWeight: 700,
-              fontSize: headlineSize(headline),
-              lineHeight: 1.0,
-              letterSpacing: -2,
-              color: "#ffffff",
-            }}
-          >
-            {headline}
-          </div>
-          {text.subtitle ? (
-            <div style={{ display: "flex", marginTop: 26, fontFamily: "Body", fontSize: 32, lineHeight: 1.3, color: "#c9f5df", maxWidth: 860 }}>
-              {text.subtitle}
-            </div>
-          ) : null}
-        </div>
-
-        {stats.length > 0 ? (
-          <div style={{ position: "absolute", left: 88, bottom: 76, display: "flex" }}>
-            {stats.map((stat) => (
-              <div
-                key={`${stat.value}-${stat.label}`}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  width: 238,
-                  marginRight: 18,
-                  padding: "18px 20px",
-                  border: "1px solid rgba(0,255,140,0.45)",
-                  background: "rgba(0,20,10,0.78)",
-                }}
-              >
-                <div style={{ display: "flex", fontFamily: "Display", fontWeight: 700, fontSize: stat.value.length > 7 ? 34 : 46, color: green, lineHeight: 1.05 }}>
-                  {stat.value}
-                </div>
-                <div style={{ display: "flex", marginTop: 10, fontFamily: "Mono", fontSize: 15, letterSpacing: 1.5, lineHeight: 1.3, color: "#a3d9bd" }}>
-                  {stat.label.toUpperCase()}
-                </div>
+        <div style={{ position: "absolute", left, top: 150, width: 700, height: 570, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontFamily: "Mono", fontSize: 20, letterSpacing: 4 }}>
+              <div style={{ display: "flex", alignItems: "center", color: green }}>
+                <div style={{ width: 12, height: 12, borderRadius: 6, background: green, marginRight: 14, display: "flex", boxShadow: "0 0 12px #00ff8c" }} />
+                {`${text.typeLabel.toUpperCase()}  //  ${text.category.toUpperCase()}`.slice(0, 40)}
               </div>
-            ))}
+              <div style={{ display: "flex", fontSize: 16, color: "rgba(232,255,243,0.5)" }}>HIMALCYBERX</div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", marginTop: 26, fontFamily: "Display", fontWeight: 700, fontSize: size, lineHeight: 0.98, letterSpacing: -2 }}>
+              <div style={{ display: "flex", color: "#ffffff" }}>{lead}</div>
+              {accent ? <div style={{ display: "flex", color: green, textShadow: "0 0 30px rgba(0,255,140,0.45)" }}>{accent}</div> : null}
+            </div>
+            {text.subtitle ? (
+              <div style={{ display: "flex", marginTop: 22, fontFamily: "Body", fontSize: 27, lineHeight: 1.32, color: "#c9f5df", maxWidth: 680 }}>
+                {text.subtitle}
+              </div>
+            ) : null}
           </div>
-        ) : null}
 
-        <div style={{ position: "absolute", right: 72, bottom: 66, display: "flex", fontFamily: "Mono", fontSize: 22, letterSpacing: 3, color: "#e8fff3" }}>
-          HIMALCYBERX.COM
+          {stats.length > 0 ? (
+            <div style={{ display: "flex" }}>
+              {stats.slice(0, 3).map((stat, index) => (
+                <div
+                  key={`${stat.value}-${stat.label}`}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    width: 220,
+                    marginRight: index < 2 ? 14 : 0,
+                    padding: "16px 18px",
+                    borderLeft: `3px solid ${green}`,
+                    background: "rgba(0,255,140,0.07)",
+                  }}
+                >
+                  <div style={{ display: "flex", fontFamily: "Display", fontWeight: 700, fontSize: stat.value.length > 7 ? 32 : 42, color: "#ffffff", lineHeight: 1.05 }}>
+                    {stat.value}
+                  </div>
+                  <div style={{ display: "flex", marginTop: 8, fontFamily: "Mono", fontSize: 14, letterSpacing: 1.5, lineHeight: 1.3, color: "#8fbfa6" }}>
+                    {stat.label.toUpperCase()}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ display: "flex" }} />
+          )}
         </div>
+
       </div>
     ),
     { width: WIDTH, height: HEIGHT, ...(fonts.length > 0 ? { fonts } : {}) },

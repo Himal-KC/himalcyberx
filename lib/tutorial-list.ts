@@ -90,7 +90,8 @@ export function extractTutorialCategories(
 export function selectFeaturedTutorial(
   tutorials: PublicTutorialCard[],
 ): PublicTutorialCard | null {
-  return tutorials.find((tutorial) => tutorial.featured) ?? null;
+  // The newest tutorial is featured, so it changes every day.
+  return tutorials[0] ?? null;
 }
 
 export function filterTutorials(

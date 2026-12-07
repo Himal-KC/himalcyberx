@@ -67,7 +67,8 @@ export function selectNewsFeaturedArticle(
     return null;
   }
 
-  return articles.find((article) => article.featured) ?? articles[0];
+  // The newest story is featured, so it changes with every new article.
+  return articles[0];
 }
 
 export function sortNewsArticles(
