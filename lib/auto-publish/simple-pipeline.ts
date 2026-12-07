@@ -1,6 +1,5 @@
 import "server-only";
 
-import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 
 import { HIMAL_KC } from "@/lib/authors";
@@ -10,9 +9,8 @@ import {
   stripEditorialMetaFromText,
 } from "@/lib/agent/content/editorial-style-core";
 import { resolveUniqueSlug } from "@/lib/agent/generation/slug";
-import { generateFeaturedImageWithOpenAi } from "@/lib/agent/image/generate";
+import { generateCoverImage, generateStructured } from "@/lib/auto-publish/ai-providers";
 import { processFeaturedImageBuffer } from "@/lib/agent/image/process-image-core";
-import { getOpenAiClient } from "@/lib/agent/openai/client";
 import { HCX_DRAFT_MODEL, HCX_REVIEW_MODEL } from "@/lib/agent/openai/config";
 import { buildAgentContentPublicUrl } from "@/lib/agent/publish/public-url-core";
 import { lookupKevEntry } from "@/lib/agent/research/cisa-kev";
@@ -216,29 +214,8 @@ async function callStructured<T>(input: {
   | { ok: true; value: T; usage: { inputTokens: number; outputTokens: number } }
   | { ok: false; error: string }
 > {
-  try {
-    const client = getOpenAiClient();
-    const response = await client.responses.parse({
-      model: input.model,
-      max_output_tokens: input.maxOutputTokens,
-      instructions: input.instructions,
-      input: [{ role: "user", content: [{ type: "input_text", text: input.prompt }] }],
-      text: { format: zodTextFormat(input.schema as never, input.name) },
-    } as never);
-    const parsed = (response as { output_parsed?: T | null }).output_parsed;
-    if (!parsed) {
-      return { ok: false, error: "The model returned no usable output." };
-    }
-    const usage = (response as { usage?: { input_tokens?: number; output_tokens?: number } }).usage;
-    return {
-      ok: true,
-      value: parsed,
-      usage: { inputTokens: usage?.input_tokens ?? 0, outputTokens: usage?.output_tokens ?? 0 },
-    };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return { ok: false, error: `OpenAI request failed: ${message.slice(0, 300)}` };
-  }
+  const result = await generateStructured({ ...input, openAiModel: input.model });
+  return result.ok ? { ok: true, value: result.value, usage: result.usage } : result;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -705,11 +682,11 @@ async function stepImage(service: ServiceSupabase, job: SimpleJob, state: Simple
     "Never include: any letters, numbers, words, logos or brand marks; hooded hackers or faceless silhouettes; padlocks, shields, checkmarks, fingerprints or warning icons; binary or matrix code rain; glowing world maps or network spiderwebs; skulls; dramatic red alarm lighting; generic isometric 3D icon collages; stock photos of people at desks.",
   ].join("\n");
 
-  const generated = await generateFeaturedImageWithOpenAi(prompt);
+  const generated = await generateCoverImage(prompt);
   if (!generated.ok) {
-    return { next: "image", retry: true, message: `Image generation failed: ${generated.message.slice(0, 200)}` };
+    return { next: "image", retry: true, message: generated.message.slice(0, 300) };
   }
-  const processed = await processFeaturedImageBuffer(generated.result.buffer);
+  const processed = await processFeaturedImageBuffer(generated.buffer);
   if (!processed.ok) {
     return { next: "image", retry: true, message: processed.message };
   }

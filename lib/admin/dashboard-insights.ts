@@ -52,7 +52,7 @@ export interface DashboardInsights {
   aiAlert: { kind: "credit" | "auth" | "rate"; message: string; at: string | null } | null;
 }
 
-const CREDIT_PATTERN = /no credits remaining|insufficient_quota|exceeded your current quota|billing/i;
+const CREDIT_PATTERN = /no credits remaining|insufficient_quota|exceeded your current quota|billing|credits? (are )?(exhausted|depleted)/i;
 const AUTH_PATTERN = /\b401\b|invalid api key|incorrect api key/i;
 const RATE_PATTERN = /\b429\b|rate limit/i;
 
@@ -201,7 +201,7 @@ export async function getDashboardInsights(): Promise<DashboardInsights> {
     const message = String(entry.message ?? "");
     if (entry.ok && /draft written|fact-check pass|cover image created|published/i.test(message)) break;
     if (CREDIT_PATTERN.test(message)) {
-      aiAlert = { kind: "credit", message: "OpenAI has no credit left, so nothing can be written or published.", at: entry.at ?? null };
+      aiAlert = { kind: "credit", message: /openai/i.test(message) ? "OpenAI has no credit left, so nothing can be written or published." : "The AI provider says the quota or credit is used up.", at: entry.at ?? null };
       break;
     }
     if (AUTH_PATTERN.test(message)) {
@@ -209,7 +209,7 @@ export async function getDashboardInsights(): Promise<DashboardInsights> {
       break;
     }
     if (RATE_PATTERN.test(message)) {
-      aiAlert = { kind: "rate", message: "The AI provider is rate-limiting requests; jobs will retry.", at: entry.at ?? null };
+      aiAlert = { kind: "rate", message: /gemini/i.test(message) ? "Gemini's free daily limit was hit; jobs retry automatically and the limit resets daily." : "The AI provider is rate-limiting requests; jobs will retry.", at: entry.at ?? null };
       break;
     }
   }
