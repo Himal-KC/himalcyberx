@@ -306,13 +306,13 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
               <div className="mt-5 flex gap-3">
                 <a
                   href="#latest-news"
-                  className={`group inline-flex flex-1 items-center justify-center gap-2 bg-[#00ff8c] px-4 py-3.5 sm:flex-none sm:px-6 font-tech text-sm font-bold text-[#001a0d] shadow-[0_0_30px_-6px_rgba(0,255,140,0.8)] transition hover:bg-white ${focusRing}`}
+                  className={`group inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap bg-[#00ff8c] px-3 py-3.5 sm:flex-none sm:px-6 font-tech text-sm font-bold text-[#001a0d] shadow-[0_0_30px_-6px_rgba(0,255,140,0.8)] transition hover:bg-white ${focusRing}`}
                 >
                   &gt; read_briefing
                 </a>
                 <Link
                   href="/cyber-lab"
-                  className={`inline-flex flex-1 items-center justify-center gap-1 border border-[#00ff8c] px-4 py-3.5 sm:flex-none sm:px-6 font-tech text-sm text-[#00ff8c] transition hover:bg-[#00ff8c]/10 ${focusRing}`}
+                  className={`inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap border border-[#00ff8c] px-3 py-3.5 sm:flex-none sm:px-6 font-tech text-sm text-[#00ff8c] transition hover:bg-[#00ff8c]/10 ${focusRing}`}
                 >
                   &gt; enter_lab<span className="hcx-blink" aria-hidden="true">_</span>
                 </Link>
