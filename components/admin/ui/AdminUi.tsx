@@ -8,9 +8,9 @@ import { focusRing } from "@/lib/page-data";
 export const adminCard =
   "rounded-3xl border border-hcx-border bg-hcx-card/70 shadow-[0_1px_0_rgba(255,255,255,0.03)_inset]";
 
-export const adminPrimaryButton = `inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#00ff8c] to-[#00c46c] px-4 py-2 text-sm font-semibold text-[#04130e] shadow-[0_10px_30px_-12px_rgba(0,255,140,0.8)] transition hover:brightness-110 ${focusRing}`;
+export const adminPrimaryButton = `inline-flex items-center gap-1.5 rounded-md bg-[#00ff8c] px-4 py-2 font-tech text-[13px] font-semibold text-[#001a0d] shadow-[0_10px_30px_-12px_rgba(0,255,140,0.8)] transition hover:brightness-110 ${focusRing}`;
 
-export const adminSecondaryButton = `inline-flex items-center gap-1.5 rounded-full border border-hcx-border bg-hcx-card/60 px-4 py-2 text-sm font-medium text-hcx-text-secondary transition hover:border-hcx-cyan/40 hover:text-hcx-text ${focusRing}`;
+export const adminSecondaryButton = `inline-flex items-center gap-1.5 rounded-md border border-hcx-border bg-hcx-card/60 px-4 py-2 font-tech text-[13px] font-medium text-hcx-text-secondary transition hover:border-hcx-cyan/40 hover:text-hcx-text ${focusRing}`;
 
 interface AdminHeroProps {
   eyebrow: string;
