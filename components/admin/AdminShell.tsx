@@ -134,7 +134,7 @@ export function AdminShell({
                   <MenuIcon className="h-5 w-5" />
                 </button>
                 <p className="hidden min-w-0 truncate font-tech text-[12px] text-[#8fbfa6] md:block">
-                  <span className="text-[#00ff8c]">{user}@hcx</span>:<span className="text-[#4FE3C1]">~/{path}</span>$
+                  <span className="text-[#00ff8c]">{user}@hcx</span>:<span className="text-[#00ff8c]">~/{path}</span>$
                   <span className="hcx-blink ml-1 text-[#00ff8c]" aria-hidden="true">▋</span>
                 </p>
                 <Link

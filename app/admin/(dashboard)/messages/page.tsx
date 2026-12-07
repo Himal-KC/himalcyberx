@@ -45,7 +45,7 @@ export default async function AdminMessagesPage() {
             label: "Replied",
             value: new Set(replies.filter((reply) => reply.direction === "outbound").map((reply) => reply.message_id)).size,
             note: "Conversations you answered",
-            color: "#4FE3C1",
+            color: "#00ff8c",
           },
           {
             label: "Archived",

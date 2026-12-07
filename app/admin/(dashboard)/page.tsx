@@ -44,10 +44,13 @@ export default async function AdminOverviewPage() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="hcx-eyebrow">Overview</p>
+        <p className="hcx-eyebrow">{"// overview"}</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-hcx-text">
-          Welcome back to <span className="font-display italic text-hcx-cyan">mission control.</span>
+          Security operations <span className="text-hcx-cyan [text-shadow:0_0_24px_rgba(0,255,140,0.45)]">console</span>
         </h1>
+        <p className="mt-1.5 font-tech text-[12px] text-hcx-text-secondary">
+          Publishing pipeline, readers and site health at a glance.
+        </p>
       </header>
 
       <DashboardKpiCards insights={insights} subscribers={dashboard.stats.subscribers} />

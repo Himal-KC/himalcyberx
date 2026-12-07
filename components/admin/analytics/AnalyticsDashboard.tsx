@@ -79,7 +79,7 @@ export function AnalyticsDashboard({ result }: AnalyticsDashboardProps) {
                 label: "Views today",
                 value: result.data.kpis.viewsToday.toLocaleString("en-AU"),
                 note: "Since midnight",
-                color: "#4FE3C1",
+                color: "#00ff8c",
               },
               {
                 label: "Active readers · 7 days",

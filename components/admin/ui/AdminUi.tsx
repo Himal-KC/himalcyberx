@@ -8,7 +8,7 @@ import { focusRing } from "@/lib/page-data";
 export const adminCard =
   "rounded-3xl border border-hcx-border bg-hcx-card/70 shadow-[0_1px_0_rgba(255,255,255,0.03)_inset]";
 
-export const adminPrimaryButton = `inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4FE3C1] to-[#22b892] px-4 py-2 text-sm font-semibold text-[#04130e] shadow-[0_10px_30px_-12px_rgba(79,227,193,0.8)] transition hover:brightness-110 ${focusRing}`;
+export const adminPrimaryButton = `inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#00ff8c] to-[#00c46c] px-4 py-2 text-sm font-semibold text-[#04130e] shadow-[0_10px_30px_-12px_rgba(0,255,140,0.8)] transition hover:brightness-110 ${focusRing}`;
 
 export const adminSecondaryButton = `inline-flex items-center gap-1.5 rounded-full border border-hcx-border bg-hcx-card/60 px-4 py-2 text-sm font-medium text-hcx-text-secondary transition hover:border-hcx-cyan/40 hover:text-hcx-text ${focusRing}`;
 
@@ -25,13 +25,13 @@ export function AdminHero({ eyebrow, title, accent, description, actions }: Admi
   return (
     <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <p className="hcx-eyebrow">{eyebrow}</p>
+        <p className="hcx-eyebrow">{`// ${eyebrow.toLowerCase()}`}</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-hcx-text">
           {title}
           {accent ? (
             <>
               {" "}
-              <span className="font-display italic text-hcx-cyan">{accent}</span>
+              <span className="text-hcx-cyan [text-shadow:0_0_24px_rgba(0,255,140,0.45)]">{accent}</span>
             </>
           ) : null}
         </h1>
@@ -64,7 +64,7 @@ function StatBody({ stat }: { stat: AdminStat }) {
       </p>
       {stat.spark ? (
         <div className="mt-2">
-          <Sparkline values={stat.spark} color={stat.highlight ? "#04130e" : stat.color ?? "#4FE3C1"} />
+          <Sparkline values={stat.spark} color={stat.highlight ? "#04130e" : stat.color ?? "#00ff8c"} />
         </div>
       ) : null}
       {stat.note ? (
@@ -79,7 +79,7 @@ export function AdminStatGrid({ stats }: { stats: AdminStat[] }) {
     <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {stats.map((stat) => {
         const className = stat.highlight
-          ? `relative block overflow-hidden rounded-3xl bg-gradient-to-br from-[#4FE3C1] via-[#2fcf9f] to-[#17a57e] p-4 shadow-[0_20px_60px_-24px_rgba(79,227,193,0.6)] sm:p-5`
+          ? `relative block overflow-hidden rounded-3xl bg-gradient-to-br from-[#00ff8c] via-[#00e07c] to-[#00a85a] p-4 shadow-[0_20px_60px_-24px_rgba(0,255,140,0.6)] sm:p-5`
           : `${adminCard} block p-4 sm:p-5`;
         return stat.href ? (
           <Link key={stat.label} href={stat.href} className={`${className} transition-transform hover:-translate-y-0.5 ${focusRing}`}>
