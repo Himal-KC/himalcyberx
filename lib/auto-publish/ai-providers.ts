@@ -17,7 +17,12 @@ import { hasOpenAiApiKey } from "@/lib/agent/openai/env";
  */
 
 const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/";
-const GEMINI_DEFAULT_MODELS = ["gemini-flash-latest", "gemini-2.5-flash"];
+// "-latest" aliases follow Google's current models, so they keep working when
+// older versions are retired for new keys (gemini-2.5-flash already is).
+const GEMINI_DEFAULT_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest"];
+// Vercel Hobby stops a function at 300 s; leave room for the database writes.
+const GEMINI_TOTAL_BUDGET_MS = 230_000;
+const GEMINI_CALL_TIMEOUT_MS = 170_000;
 const CLOUDFLARE_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 
 export type TextProvider = "gemini" | "openai";
@@ -52,8 +57,8 @@ function getGeminiClient(): OpenAI {
     geminiClient = new OpenAI({
       apiKey: geminiKey() ?? "",
       baseURL: GEMINI_BASE_URL,
-      timeout: 240_000,
-      maxRetries: 1,
+      timeout: GEMINI_CALL_TIMEOUT_MS,
+      maxRetries: 0,
     });
   }
   return geminiClient;
@@ -92,35 +97,57 @@ async function callGemini<T>(input: {
   delete jsonSchema.$schema;
   const models = process.env.GEMINI_MODEL?.trim() ? [process.env.GEMINI_MODEL.trim()] : GEMINI_DEFAULT_MODELS;
 
-  let lastError = "Gemini request failed.";
+  const started = Date.now();
+  const errors: string[] = [];
   for (const model of models) {
     for (const mode of ["schema", "json"] as const) {
+      const remaining = GEMINI_TOTAL_BUDGET_MS - (Date.now() - started);
+      if (remaining < 30_000) {
+        errors.push("time budget used up");
+        return { ok: false, error: `Gemini request failed: ${errors.join(" | ")}`.slice(0, 600) };
+      }
       try {
-        const response = await client.chat.completions.create({
-          model,
-          max_tokens: input.maxOutputTokens,
-          messages: [
-            { role: "system", content: input.instructions },
-            {
-              role: "user",
-              content:
-                mode === "schema"
-                  ? input.prompt
-                  : `${input.prompt}\n\nReply with ONE JSON object only, matching this JSON Schema exactly:\n${JSON.stringify(jsonSchema)}`,
-            },
-          ],
-          response_format:
-            mode === "schema"
-              ? { type: "json_schema", json_schema: { name: input.name, schema: jsonSchema, strict: true } }
-              : { type: "json_object" },
-        });
+        const response = await client.chat.completions.create(
+          {
+            model,
+            max_tokens: input.maxOutputTokens,
+            // Low thinking keeps each step well inside the time limit, and
+            // stops hidden reasoning from eating the output token budget.
+            ...(mode === "schema" ? { reasoning_effort: "low" as const } : {}),
+            messages: [
+              { role: "system", content: input.instructions },
+              {
+                role: "user",
+                content:
+                  mode === "schema"
+                    ? input.prompt
+                    : `${input.prompt}\n\nReply with ONE JSON object only, matching this JSON Schema exactly:\n${JSON.stringify(jsonSchema)}`,
+              },
+            ],
+            response_format:
+              mode === "schema"
+                ? { type: "json_schema", json_schema: { name: input.name, schema: jsonSchema, strict: true } }
+                : { type: "json_object" },
+          },
+          { timeout: Math.min(GEMINI_CALL_TIMEOUT_MS, remaining - 10_000) },
+        );
         const content = response.choices[0]?.message?.content ?? "";
-        const parsed = input.schema.safeParse(extractJson(content));
+        const finish = response.choices[0]?.finish_reason;
+        let json: unknown;
+        try {
+          json = extractJson(content);
+        } catch {
+          errors.push(`${model}/${mode}: reply was not JSON${finish === "length" ? " (cut off at the token limit)" : ""}`);
+          continue;
+        }
+        const parsed = input.schema.safeParse(json);
         if (!parsed.success) {
-          lastError = `Gemini output did not match the expected format: ${parsed.error.issues
-            .slice(0, 3)
-            .map((issue) => `${issue.path.join(".")} ${issue.message}`)
-            .join("; ")}`;
+          errors.push(
+            `${model}/${mode}: wrong format (${parsed.error.issues
+              .slice(0, 3)
+              .map((issue) => `${issue.path.join(".")} ${issue.message}`)
+              .join("; ")})`,
+          );
           continue;
         }
         return {
@@ -134,17 +161,18 @@ async function callGemini<T>(input: {
         };
       } catch (error) {
         const status = (error as { status?: number }).status;
-        lastError = `Gemini request failed (${model}): ${describeError(error)}`;
-        // Unknown model: try the next one. Quota / auth problems: stop here.
-        if (status === 404) break;
-        if (status === 429 || status === 401 || status === 403) return { ok: false, error: lastError };
-        // 400 with the strict schema: retry once in plain JSON mode.
-        if (status === 400 && mode === "schema") continue;
-        if (mode === "json") break;
+        errors.push(`${model}/${mode}: ${status ?? ""} ${describeError(error).slice(0, 160)}`.trim());
+        // Quota / auth problems: stop here.
+        if (status === 429 || status === 401 || status === 403) {
+          return { ok: false, error: `Gemini request failed (${model}): ${describeError(error)}` };
+        }
+        // Unknown model, overloaded, or timed out: try the next model.
+        if (status === 404 || status === 503 || status === 500 || status === undefined) break;
+        // Anything else (e.g. 400 with the strict schema): retry in plain JSON mode.
       }
     }
   }
-  return { ok: false, error: lastError };
+  return { ok: false, error: `Gemini request failed: ${errors.join(" | ")}`.slice(0, 600) };
 }
 
 async function callOpenAi<T>(input: {
