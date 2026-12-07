@@ -181,6 +181,81 @@ async function runTavilyQuery(query: string): Promise<ResearchSource[]> {
     .filter((source): source is ResearchSource => source !== null);
 }
 
+/** Security news outlets used to find today's stories. */
+const NEWS_DOMAINS = [
+  "bleepingcomputer.com",
+  "therecord.media",
+  "securityweek.com",
+  "thehackernews.com",
+  "darkreading.com",
+  "krebsonsecurity.com",
+  "helpnetsecurity.com",
+  "cyberscoop.com",
+  "theregister.com",
+  "infosecurity-magazine.com",
+  "cisa.gov",
+];
+
+const NEWS_QUERIES = [
+  "cybersecurity news today",
+  "actively exploited vulnerability patch",
+  "ransomware attack",
+  "data breach disclosed",
+  "zero-day exploited in the wild",
+];
+
+export interface FreshNewsStory {
+  title: string;
+  url: string;
+  publisher: string;
+  publishedAt: string | null;
+  snippet: string;
+}
+
+/**
+ * Security news stories published in the last `days` days, newest first.
+ * Uses Tavily's news search limited to established security outlets.
+ */
+export async function findFreshNewsStories(days = 2): Promise<FreshNewsStory[]> {
+  if (!hasTavilyApiKey()) return [];
+  const stories: FreshNewsStory[] = [];
+  const seen = new Set<string>();
+  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+
+  for (const query of NEWS_QUERIES) {
+    const response = await fetchTavily({
+      query,
+      topic: "news",
+      days,
+      search_depth: "basic",
+      max_results: 10,
+      include_domains: NEWS_DOMAINS,
+      include_answer: false,
+      include_raw_content: false,
+    });
+    if (!response.ok) continue;
+    for (const result of response.data.results ?? []) {
+      const source = normalizeTavilyResult(result, 0);
+      if (!source || seen.has(source.url)) continue;
+      const published = source.publishedAt ? Date.parse(source.publishedAt) : Number.NaN;
+      if (!Number.isNaN(published) && published < cutoff) continue;
+      // Skip section fronts, tag pages and round-ups: we want one story.
+      if (/\/(tag|category|author|page)\/|week in review|weekly recap|roundup|webinar|podcast/i.test(`${source.url} ${source.title}`)) continue;
+      seen.add(source.url);
+      stories.push({
+        title: source.title,
+        url: source.url,
+        publisher: source.publisher ?? "",
+        publishedAt: Number.isNaN(published) ? null : new Date(published).toISOString(),
+        snippet: source.discoveryContext ?? "",
+      });
+    }
+    if (stories.length >= 25) break;
+  }
+
+  return stories.sort((a, b) => String(b.publishedAt ?? "").localeCompare(String(a.publishedAt ?? "")));
+}
+
 export async function searchAuthoritativeSources(
   topic: string,
 ): Promise<TavilySearchOutcome> {

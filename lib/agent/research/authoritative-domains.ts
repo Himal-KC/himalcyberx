@@ -63,6 +63,10 @@ export const AUTHORITATIVE_DOMAIN_RULES: AuthoritativeDomainRule[] = [
   { domain: "krebsonsecurity.com", publisher: "Krebs on Security", sourceType: "secondary", priority: 63 },
   { domain: "darkreading.com", publisher: "Dark Reading", sourceType: "secondary", priority: 64 },
   { domain: "thehackernews.com", publisher: "The Hacker News", sourceType: "secondary", priority: 65 },
+  { domain: "helpnetsecurity.com", publisher: "Help Net Security", sourceType: "secondary", priority: 66 },
+  { domain: "cyberscoop.com", publisher: "CyberScoop", sourceType: "secondary", priority: 67 },
+  { domain: "theregister.com", publisher: "The Register", sourceType: "secondary", priority: 68 },
+  { domain: "infosecurity-magazine.com", publisher: "Infosecurity Magazine", sourceType: "secondary", priority: 69 },
   // Official documentation for tools used in tutorials and labs.
   { domain: "wireshark.org", publisher: "Wireshark", sourceType: "official", priority: 8 },
   { domain: "nmap.org", publisher: "Nmap", sourceType: "official", priority: 8 },

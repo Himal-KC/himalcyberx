@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { splitNewsTopic } from "@/lib/auto-publish/news-topic";
 import type { ReactNode } from "react";
 import type { DashboardInsights, InsightContentType, InsightJob } from "@/lib/admin/dashboard-insights";
 import { focusRing } from "@/lib/page-data";
@@ -326,7 +327,7 @@ export function TodayHighlightCard({ insights }: { insights: DashboardInsights }
           insights.todayJobs.slice(0, 3).map((job) => (
             <li key={job.id} className="flex items-center gap-2">
               <span className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[job.status]}`} />
-              <span className="truncate">{TYPE_META[job.type].label.replace(/s$/, "")}: {job.topic}</span>
+              <span className="truncate">{TYPE_META[job.type].label.replace(/s$/, "")}: {splitNewsTopic(job.topic).headline}</span>
             </li>
           ))
         )}
@@ -372,7 +373,7 @@ export function LiveJobCard({ insights }: { insights: DashboardInsights }) {
       {live ? (
         <>
           <div className="mt-4 rounded-2xl border border-hcx-border bg-hcx-bg/60 p-3">
-            <p className="line-clamp-2 text-sm font-medium text-hcx-text">{live.topic}</p>
+            <p className="line-clamp-2 text-sm font-medium text-hcx-text">{splitNewsTopic(live.topic).headline}</p>
             <p className="mt-1 text-xs text-hcx-cyan">{STEP_LABEL[live.step] ?? live.step}…</p>
           </div>
           <ol className="mt-4 grid grid-cols-5 gap-1.5" aria-label={`Step ${stepIndex + 1} of ${STEPS.length}`}>
@@ -577,7 +578,7 @@ export function TodayAgendaCard({ insights }: { insights: DashboardInsights }) {
                   {STATUS_TEXT[job.status].label}
                 </span>
               </div>
-              <p className="mt-1.5 line-clamp-2 text-sm text-hcx-text">{job.topic}</p>
+              <p className="mt-1.5 line-clamp-2 text-sm text-hcx-text">{splitNewsTopic(job.topic).headline}</p>
               {job.publishedUrl ? (
                 <Link href={job.publishedUrl} target="_blank" className={`mt-1 inline-block text-xs text-hcx-cyan hover:underline ${focusRing}`}>
                   View live ↗

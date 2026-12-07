@@ -9,6 +9,8 @@ import { runDeterministicAgentDraftCleanup } from "@/lib/agent/content/determini
 import { runAgentGeneration } from "@/lib/agent/generation/engine";
 import { runAgentFeaturedImageGeneration } from "@/lib/agent/image/engine";
 import { imageProviderName, textProvider } from "@/lib/auto-publish/ai-providers";
+import { encodeNewsTopic } from "@/lib/auto-publish/news-topic";
+import { findFreshNewsStories } from "@/lib/agent/research/tavily";
 import { runAgentContentPublication } from "@/lib/agent/publish/engine";
 import { runAgentReadinessEvaluation } from "@/lib/agent/readiness/engine";
 import { listRecentKevEntries } from "@/lib/agent/research/cisa-kev";
@@ -230,22 +232,31 @@ async function pickTopic(
   const usable = (topic: string) =>
     !excluded.has(topic.trim().toLowerCase()) && !isCovered(topic, coverage);
 
-  if (contentType === "article" && !options.skipKev) {
-    const kev = await listRecentKevEntries(40);
-    for (const entry of kev ?? []) {
-      if (coverage.text.includes(entry.cveId)) {
-        continue;
-      }
-      const product = [entry.vendorProject, entry.product].filter(Boolean).join(" ");
-      const topic = `${entry.cveId}: ${entry.vulnerabilityName || `${product} vulnerability`} actively exploited (${product}) — impact, affected versions and mitigation`;
-      if (usable(topic)) {
-        return topic.slice(0, 480);
+  if (contentType === "article") {
+    // 1. Fresh news: a story published in the last 48 hours that we haven't covered.
+    const stories = await findFreshNewsStories(2).catch(() => []);
+    for (const story of stories) {
+      if (!usable(story.title) || excluded.has(encodeNewsTopic(story.title, story.url).toLowerCase())) continue;
+      const cves = story.title.match(/CVE-\d{4}-\d{4,7}/gi) ?? [];
+      if (cves.some((cve) => coverage.text.includes(cve.toUpperCase()))) continue;
+      return encodeNewsTopic(story.title, story.url);
+    }
+
+    // 2. A vulnerability CISA added to its exploited list in the last 7 days.
+    if (!options.skipKev) {
+      const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const kev = await listRecentKevEntries(40);
+      for (const entry of kev ?? []) {
+        if (entry.dateAdded < weekAgo || coverage.text.includes(entry.cveId)) continue;
+        const product = [entry.vendorProject, entry.product].filter(Boolean).join(" ");
+        const topic = `${entry.cveId}: ${entry.vulnerabilityName || `${product} vulnerability`} actively exploited (${product}) — impact, affected versions and mitigation`;
+        if (usable(topic)) {
+          return topic.slice(0, 480);
+        }
       }
     }
-    return ARTICLE_FALLBACK_TOPICS.find(usable) ?? null;
-  }
 
-  if (contentType === "article") {
+    // 3. Last resort only (no news found at all): an evergreen explainer.
     return ARTICLE_FALLBACK_TOPICS.find(usable) ?? null;
   }
 
@@ -267,7 +278,7 @@ export async function pickRetryTopic(
   contentType: AgentContentType,
   tried: string[],
 ): Promise<string | null> {
-  return pickTopic(service, contentType, tried, { skipKev: contentType === "article" });
+  return pickTopic(service, contentType, tried);
 }
 
 /* -------------------------------------------------------------------------- */

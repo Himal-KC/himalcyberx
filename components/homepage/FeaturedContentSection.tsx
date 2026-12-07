@@ -22,9 +22,9 @@ export function FeaturedContentSection({ items }: FeaturedContentSectionProps) {
     <section className="border-b border-hcx-border py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
-          label="Editor's Picks"
-          title="Featured Content"
-          description="Highlighted research, labs and tutorials from across HimalCyberX."
+          label="Today's Picks"
+          title="Featured Today"
+          description="Today's lead story, tutorial and hands-on lab. Refreshed every day."
         />
 
         <div

@@ -22,10 +22,11 @@ const navLinkInactive = `${navLinkBase} text-hcx-text/80 hover:text-hcx-cyan`;
 
 const navLinkActive = `${navLinkBase} text-hcx-cyan after:absolute after:bottom-0 after:left-2 after:right-2 after:h-px after:bg-hcx-cyan after:content-[''] 2xl:after:left-2.5 2xl:after:right-2.5`;
 
+/** The main sections: desktop menu and the phone quick-link row. */
 const QUICK_LINKS = [
   { label: "News", href: "/news" },
-  { label: "Cyber Lab", href: "/cyber-lab" },
   { label: "Tutorials", href: "/tutorials" },
+  { label: "Cyber Lab", href: "/cyber-lab" },
   { label: "About", href: "/about" },
 ];
 
@@ -73,10 +74,10 @@ export function Header() {
           </Link>
 
           <nav
-            className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 xl:flex 2xl:gap-1"
+            className="hidden min-w-0 flex-1 items-center justify-center gap-2 xl:flex 2xl:gap-4"
             aria-label="Main navigation"
           >
-            {navLinks.map((link) => (
+            {QUICK_LINKS.map((link) => (
               <Link
                 key={link.label}
                 href={link.href}
