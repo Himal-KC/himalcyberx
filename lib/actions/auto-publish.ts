@@ -25,7 +25,7 @@ export async function retryAutoPublishJob(jobId: string): Promise<RetryAutoPubli
   const service = createServiceServerClient();
   const { data: job, error } = await service
     .from("auto_publish_jobs")
-    .select("id, status, agent_run_id, content_type, tried_topics, log")
+    .select("id, status, agent_run_id, content_type, topic, tried_topics, log, last_error")
     .eq("id", jobId)
     .maybeSingle();
 
@@ -45,9 +45,17 @@ export async function retryAutoPublishJob(jobId: string): Promise<RetryAutoPubli
   const restartFromDraft =
     Boolean(job.agent_run_id) && job.status === "needs_review" && draftWritten;
   const tried: string[] = Array.isArray(job.tried_topics) ? job.tried_topics : [];
+  // A job that failed because the AI provider was down (no credit, quota,
+  // bad key) never got a fair try, so it keeps the same topic. Otherwise a
+  // fresh topic is picked, falling back to the same topic when none is left.
+  const providerFailure =
+    /\b(429|401|403)\b|no credits|quota|api key|rate limit|provider/i.test(String(job.last_error ?? ""));
+  const sameTopic = typeof job.topic === "string" && job.topic.trim() ? job.topic : null;
   const newTopic = restartFromDraft
     ? null
-    : await pickRetryTopic(service, job.content_type, tried);
+    : providerFailure && sameTopic
+      ? sameTopic
+      : ((await pickRetryTopic(service, job.content_type, tried)) ?? sameTopic);
 
   if (!restartFromDraft && !newTopic) {
     return { ok: false, message: "No unused topic is left. Add topics in lib/auto-publish/topics.ts." };
@@ -68,7 +76,7 @@ export async function retryAutoPublishJob(jobId: string): Promise<RetryAutoPubli
             status: "pending",
             step: "research",
             topic: newTopic,
-            tried_topics: [...tried, newTopic],
+            tried_topics: tried.includes(newTopic as string) ? tried : [...tried, newTopic],
             attempts: 0,
             revision_attempts: 0,
             research_improvements: 0,
