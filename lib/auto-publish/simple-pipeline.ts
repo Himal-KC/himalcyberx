@@ -11,6 +11,7 @@ import {
 } from "@/lib/agent/content/editorial-style-core";
 import { resolveUniqueSlug } from "@/lib/agent/generation/slug";
 import { generateCoverImage, generateStructured } from "@/lib/auto-publish/ai-providers";
+import { composeCover, verifiedCoverStats } from "@/lib/auto-publish/cover-compose";
 import { processFeaturedImageBuffer } from "@/lib/agent/image/process-image-core";
 import { HCX_DRAFT_MODEL, HCX_REVIEW_MODEL } from "@/lib/agent/openai/config";
 import { buildAgentContentPublicUrl } from "@/lib/agent/publish/public-url-core";
@@ -100,6 +101,8 @@ interface SimpleDraft {
   imageConcept: string;
   imageAlt: string;
   citedSourceIds: string[];
+  coverHeadline?: string;
+  coverStats?: Array<{ value: string; label: string }>;
 }
 
 interface SimpleState {
@@ -252,6 +255,8 @@ function buildDraftSchema(contentType: AgentContentType, articleCategorySlugs: s
     imageConcept: z.string(),
     imageAlt: z.string(),
     citedSourceIds: z.array(z.string()),
+    coverHeadline: z.string(),
+    coverStats: z.array(z.object({ value: z.string(), label: z.string() })),
   });
 }
 
@@ -359,6 +364,8 @@ ${describeFields(contentType)}
 - imageConcept: ONE calm editorial visual metaphor for the cover image, max three physical elements, no text, no logos, no hooded hackers, no padlocks/shields, no code rain.
 - imageAlt: a factual description of that image for screen readers (under 140 chars).
 - citedSourceIds: ids of the sources you relied on.
+- coverHeadline: 2-5 punchy words for the cover image (under 34 characters), e.g. "Citrix Bleed Returns" or "Threat Modelling With STRIDE". No clickbait.
+- coverStats: 2-4 key facts for the cover, each {value, label}: value is short (under 10 characters, e.g. "9.8", "$25.6M", "3 days", "40,000+"), label explains it (under 28 characters, e.g. "CVSS score", "Lost in one video call"). Every value MUST appear in the sources or your text. ${contentType === "article" ? "Use the story's real numbers." : "Use concrete facts such as the time needed, number of steps, key tool or version."}
 ${contentType === "article" ? "Articles: 1300-1800 words. Lead with the concrete news. Depth comes from explanation, context and practical guidance, never from padding or repetition." : "Tutorials and labs: 1800-2600 words, practical and step by step, with at least 6 detailed steps, example output for each important command and a troubleshooting section. Keep the focus on the technique; do not invent incidents, statistics or CVEs."}`;
 }
 
@@ -698,7 +705,7 @@ async function stepImage(service: ServiceSupabase, job: SimpleJob, state: Simple
     `Visual concept: ${state.draft.imageConcept}`,
     "Art direction: think Wired, Financial Times or The Record cover art. One clear idea, at most three physical elements, realistic materials, believable soft lighting, sophisticated composition, subtle film grain.",
     "Colour palette: near-black background with neon terminal-green (#00ff8c) accent light and a hint of teal (#4FE3C1); low saturation elsewhere.",
-    "Calm and readable at small sizes (also used as a social preview card). Keep the main subject centred with generous margins.",
+    "Composition: place the main subject in the RIGHT third of the frame. The left two-thirds must be dark, simple and uncluttered with soft depth, because a headline and figures will be typeset there.",
     "Never include: any letters, numbers, words, logos or brand marks; hooded hackers or faceless silhouettes; padlocks, shields, checkmarks, fingerprints or warning icons; binary or matrix code rain; glowing world maps or network spiderwebs; skulls; dramatic red alarm lighting; generic isometric 3D icon collages; stock photos of people at desks.",
   ].join("\n");
 
@@ -706,7 +713,40 @@ async function stepImage(service: ServiceSupabase, job: SimpleJob, state: Simple
   if (!generated.ok) {
     return { next: "image", retry: true, message: generated.message.slice(0, 300) };
   }
-  const processed = await processFeaturedImageBuffer(generated.buffer);
+  // Typeset the headline, category and key numbers over the artwork.
+  const draft = state.draft;
+  const typeLabel = job.content_type === "article" ? "News" : job.content_type === "tutorial" ? "Tutorial" : "Cyber Lab";
+  const evidence = [
+    draft.title,
+    draft.summary,
+    draft.estimatedTime,
+    draft.difficulty,
+    ...Object.values(draft.sections),
+    ...state.sources.map((source) => source.text),
+  ].join(" ");
+  let stats = verifiedCoverStats(draft.coverStats, evidence);
+  if (stats.length === 0 && job.content_type !== "article") {
+    stats = [
+      { value: draft.difficulty, label: "Level" },
+      { value: draft.estimatedTime.replace(/minutes?/i, "min").slice(0, 12), label: "Time to complete" },
+    ];
+  }
+  const headline = (draft.coverHeadline?.trim() || draft.title).slice(0, 48);
+  let artwork = generated.buffer;
+  try {
+    artwork = await composeCover(generated.buffer, {
+      typeLabel,
+      category:
+        state.articleCategories.find((item) => item.slug === draft.category)?.name ?? draft.category.replace(/[-_]/g, " "),
+      headline,
+      subtitle: headline.toLowerCase() === draft.title.toLowerCase() ? null : draft.title.slice(0, 110),
+      stats,
+    });
+  } catch (error) {
+    // Fall back to the plain artwork rather than failing the run.
+    console.error("[auto-publish:cover]", error instanceof Error ? error.message : error);
+  }
+  const processed = await processFeaturedImageBuffer(artwork);
   if (!processed.ok) {
     return { next: "image", retry: true, message: processed.message };
   }
@@ -723,7 +763,7 @@ async function stepImage(service: ServiceSupabase, job: SimpleJob, state: Simple
 
   await saveState(service, job.agent_run_id ?? "", {
     ...state,
-    image: { url: uploaded.data.publicUrl, alt: state.draft.imageAlt.slice(0, 200) },
+    image: { url: uploaded.data.publicUrl, alt: `${headline}: ${state.draft.imageAlt}`.slice(0, 200) },
     usage: addUsage(state, { images: 1, calls: 1 }),
   }, { stage: "saving" });
   return { next: "publish", message: "Cover image created." };
