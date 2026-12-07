@@ -53,7 +53,7 @@ export function AdminLoginForm({
       <div className="space-y-5">
         <div>
           <label htmlFor="admin-email" className={adminLabelClass}>
-            login:
+            Email
           </label>
           <input
             id="admin-email"
@@ -69,7 +69,7 @@ export function AdminLoginForm({
 
         <div>
           <label htmlFor="admin-password" className={adminLabelClass}>
-            password:
+            Password
           </label>
           <div className="relative mt-2">
             <input
