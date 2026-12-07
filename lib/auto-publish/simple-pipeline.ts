@@ -378,7 +378,8 @@ ${describeFields(contentType)}
 - seoTitle (under 60 chars), seoDescription (under 155 chars), keywords (4-6).
 - imageConcept: ONE calm editorial visual metaphor for the cover image, max three physical elements, no text, no logos, no hooded hackers, no padlocks/shields, no code rain.
 - imageAlt: a factual description of that image for screen readers (under 140 chars).
-- citedSourceIds: ids of the sources you relied on.
+- citedSourceIds: ids of ALL the sources you used. Draw on as many different sources as are relevant (aim for 6 or more when available), not just one or two.
+- Link to sources inline where you state their facts (e.g. <a href="SOURCE_URL">CISA says</a>), at least 4 inline source links in the piece.
 - coverHeadline: 2-5 punchy words for the cover image (under 34 characters), e.g. "Citrix Bleed Returns" or "Threat Modelling With STRIDE". No clickbait.
 - coverStats: 2-4 key facts for the cover, each {value, label}: value is short (under 10 characters, e.g. "9.8", "$25.6M", "3 days", "40,000+"), label explains it (under 28 characters, e.g. "CVSS score", "Lost in one video call"). Every value MUST appear in the sources or your text. ${contentType === "article" ? "Use the story's real numbers." : "Use concrete facts such as the time needed, number of steps, key tool or version."}
 ${contentType === "article" ? "Articles: 1300-1800 words (lede and at-a-glance about 250 words, then each <h2> section 200-350 words). Lead with the concrete news. Depth comes from explanation, context and practical guidance, never from padding or repetition." : "Tutorials and labs: 1800-2600 words, practical and step by step, with at least 6 detailed steps, example output for each important command and a troubleshooting section. Keep the focus on the technique; do not invent incidents, statistics or CVEs."}`;
@@ -533,6 +534,8 @@ async function stepResearch(service: ServiceSupabase, job: SimpleJob): Promise<S
   const seen = new Set(sources.map((source) => source.url));
   for (const candidate of candidates) {
     if (sources.length >= MAX_SOURCES || seen.has(candidate.url)) continue;
+    // Skip listing pages (tags, categories, authors, search) that aren't a single report.
+    if (/\/(tag|tags|category|categories|author|authors|search|topics?)\/|[?&](tag|s|q)=/i.test(candidate.url) || /^(tag|category|archives?|search results?)\b|\|\s*page \d+/i.test(candidate.title)) continue;
     const page = pages.get(candidate.url);
     const text = (page?.status === "ok" && page.text ? page.text : candidate.discoveryContext ?? "")
       .replace(/\s+/g, " ")
@@ -887,9 +890,12 @@ function cleanHtml(html: string, allowedUrls: string[]): string {
 }
 
 function buildSourcesSection(state: SimpleState, draft: SimpleDraft): string {
+  // Every source the piece was researched from: the ones it cites first.
   const cited = new Set(draft.citedSourceIds);
-  const used = state.sources.filter((source) => cited.has(source.id));
-  const list = (used.length > 0 ? used : state.sources).slice(0, 8);
+  const list = [
+    ...state.sources.filter((source) => cited.has(source.id)),
+    ...state.sources.filter((source) => !cited.has(source.id)),
+  ].slice(0, MAX_SOURCES);
   const items = list
     .map((source) => {
       const title = source.title.replace(/[<>&"]/g, " ").trim();
