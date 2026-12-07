@@ -122,6 +122,9 @@ const LOCK_MINUTES = 6;
 const TICK_BUDGET_MS = 15_000;
 /** Jobs advanced in parallel per round (one per content type). */
 const PARALLEL_JOBS = 3;
+/** Gemini's free tier allows few requests per minute: run one job at a time. */
+const GEMINI_PARALLEL_JOBS = 1;
+const RATE_LIMIT_WAIT_MINUTES = 10;
 const DUPLICATE_SIMILARITY = 0.55;
 
 /* -------------------------------------------------------------------------- */
@@ -458,7 +461,11 @@ async function saveJob(
     message: trimMessage(result.message),
   };
 
-  const attempts = result.retry ? job.attempts : 0;
+  // A free-tier rate limit is not the step's fault: wait and try again
+  // without using up one of the step's attempts.
+  const rateLimited =
+    Boolean(result.retry) && /\b429\b|exceeded your current quota|rate limit|RESOURCE_EXHAUSTED/i.test(result.message);
+  const attempts = result.retry ? (rateLimited ? Math.max(0, job.attempts - 1) : job.attempts) : 0;
   let next = result.next;
   let status: AutoPublishStatus = result.status ?? (next === "done" ? "needs_review" : "running");
   let lastError: string | null = result.retry || status === "failed" || status === "needs_review"
@@ -479,7 +486,9 @@ async function saveJob(
       status,
       attempts,
       last_error: lastError,
-      locked_until: null,
+      locked_until: rateLimited
+        ? new Date(Date.now() + RATE_LIMIT_WAIT_MINUTES * 60_000).toISOString()
+        : null,
       log: [...job.log, entry].slice(-60),
     })
     .eq("id", job.id);
@@ -895,7 +904,8 @@ export async function runAutoPublishTick(): Promise<AutoPublishTickSummary> {
   const startedAt = Date.now();
   while (Date.now() - startedAt < TICK_BUDGET_MS) {
     const jobs: AutoPublishJob[] = [];
-    for (let index = 0; index < PARALLEL_JOBS; index += 1) {
+    const parallel = textProvider() === "gemini" ? GEMINI_PARALLEL_JOBS : PARALLEL_JOBS;
+    for (let index = 0; index < parallel; index += 1) {
       const job = await claimNextJob(service, date);
       if (!job) {
         break;

@@ -162,12 +162,13 @@ async function callGemini<T>(input: {
       } catch (error) {
         const status = (error as { status?: number }).status;
         errors.push(`${model}/${mode}: ${status ?? ""} ${describeError(error).slice(0, 160)}`.trim());
-        // Quota / auth problems: stop here.
-        if (status === 429 || status === 401 || status === 403) {
+        // Bad key: stop here.
+        if (status === 401 || status === 403) {
           return { ok: false, error: `Gemini request failed (${model}): ${describeError(error)}` };
         }
-        // Unknown model, overloaded, or timed out: try the next model.
-        if (status === 404 || status === 503 || status === 500 || status === undefined) break;
+        // Rate limit (each model has its own free quota), unknown model,
+        // overloaded, or timed out: try the next model.
+        if (status === 429 || status === 404 || status === 503 || status === 500 || status === undefined) break;
         // Anything else (e.g. 400 with the strict schema): retry in plain JSON mode.
       }
     }
