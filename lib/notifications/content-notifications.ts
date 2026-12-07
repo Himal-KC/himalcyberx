@@ -10,6 +10,7 @@ import type {
   ContentNotificationBroadcastType,
   ContentNotificationContentType,
 } from "@/lib/notifications/constants";
+import { getLastEmailError } from "@/lib/email/client";
 import { createServiceServerClient, hasServiceRoleEnv } from "@/lib/supabase/service-server";
 
 function logNotificationFailure(message: string): void {
@@ -167,7 +168,10 @@ export async function finalizeContentNotificationRecord(
         attempted_count: summary.attempted,
         sent_count: summary.succeeded,
         failed_count: summary.failed,
-        last_error: outcome.lastError,
+        last_error:
+          outcome.lastError && summary.failed > 0 && getLastEmailError()
+            ? `${outcome.lastError}: ${getLastEmailError()}`.slice(0, 400)
+            : outcome.lastError,
         sent_at: outcome.sentAt,
       })
       .eq("id", recordId);

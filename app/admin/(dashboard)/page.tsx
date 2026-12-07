@@ -24,6 +24,8 @@ import { DashboardRecentSubscribers } from "@/components/admin/dashboard/Dashboa
 import { DashboardScheduledContent } from "@/components/admin/dashboard/DashboardScheduledContent";
 import { getDashboardInsights } from "@/lib/admin/dashboard-insights";
 import { getReviewQueue } from "@/lib/admin/review-desk";
+import { getEmailStatus } from "@/lib/admin/email-status";
+import { SubscriberEmailCard } from "@/components/admin/dashboard/SubscriberEmailCard";
 import { getAdminDashboardData } from "@/lib/supabase/admin-queries";
 
 export const metadata: Metadata = {
@@ -32,10 +34,11 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminOverviewPage() {
-  const [dashboard, insights, reviewQueue] = await Promise.all([
+  const [dashboard, insights, reviewQueue, emailStatus] = await Promise.all([
     getAdminDashboardData(),
     getDashboardInsights(),
     getReviewQueue(),
+    getEmailStatus(),
   ]);
 
   return (
@@ -88,6 +91,8 @@ export default async function AdminOverviewPage() {
       </div>
 
       <DashboardAutoPublish />
+
+      <SubscriberEmailCard status={emailStatus} />
 
       <DashboardEditorialPolish />
 

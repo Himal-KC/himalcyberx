@@ -131,7 +131,20 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
   const [motion, setMotion] = useState<boolean | null>(null);
   const [booted, setBooted] = useState(false);
   const spotlightRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const [heroTop, setHeroTop] = useState<number | null>(null);
   const clock = useClock();
+
+  // The hero fills the rest of the first screen below the header.
+  useEffect(() => {
+    const measure = () => {
+      const node = sectionRef.current;
+      if (node) setHeroTop(node.getBoundingClientRect().top + window.scrollY);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -152,7 +165,15 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
     return () => window.clearTimeout(id);
   }, [bootDone, motion]);
 
-  const decrypted = useDecrypt(HEADLINE, booted, motion);
+  // After "ACCESS GRANTED" shows, the boot log gives way to the headline.
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    if (!booted) return;
+    const id = window.setTimeout(() => setRevealed(true), motion ? 900 : 0);
+    return () => window.clearTimeout(id);
+  }, [booted, motion]);
+
+  const decrypted = useDecrypt(HEADLINE, revealed, motion);
 
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     const node = spotlightRef.current;
@@ -166,8 +187,10 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
 
   return (
     <section
+      ref={sectionRef}
       onPointerMove={onPointerMove}
-      className="relative isolate overflow-hidden border-b border-[#00ff8c]/15 bg-black text-[#d6ffe9]"
+      style={heroTop !== null ? { minHeight: `calc(100svh - ${Math.round(heroTop)}px)` } : undefined}
+      className="relative isolate flex min-h-[calc(100svh-7rem)] flex-col overflow-hidden border-b border-[#00ff8c]/15 bg-black text-[#d6ffe9]"
       aria-labelledby="hero-heading"
     >
       <CodeRain className="absolute inset-0 h-full w-full opacity-60" />
@@ -179,9 +202,9 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 [background:radial-gradient(ellipse_70%_60%_at_50%_45%,rgba(0,0,0,0.9),rgba(0,0,0,0.55)_65%,rgba(0,0,0,0.15))]" />
       <div aria-hidden="true" className="hcx-crt-lines pointer-events-none absolute inset-0" />
 
-      <div className="relative mx-auto max-w-6xl px-4 pt-10 pb-24 sm:px-6 sm:pt-14 lg:px-8 lg:pt-16">
+      <div className="relative mx-auto my-auto w-full max-w-6xl px-4 pt-4 pb-16 sm:px-6 sm:pt-6 lg:px-8 lg:pt-6 lg:pb-[4.5rem]">
         {/* status strip */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 font-tech text-[11px] tracking-[0.14em] text-[#6fbf97]">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 font-tech text-[11px] tracking-[0.14em] text-[#6fbf97]">
           <span className="text-[#00ff8c]">root@himalcyberx:~#</span>
           <span className="hidden sm:inline">SYD {clock} AEST</span>
           <span className="inline-flex items-center gap-2 text-[#00ff8c]">
@@ -208,10 +231,10 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
               <span className="hidden sm:inline">SESSION ENCRYPTED · AES-256</span>
             </div>
 
-            <div className="px-5 py-6 sm:px-8 sm:py-7">
+            <div className="px-5 py-5 sm:px-8 sm:py-6">
               <pre
                 aria-hidden="true"
-                className="hcx-logo-glow hidden overflow-hidden font-tech text-[10px] leading-[1.1] text-[#00ff8c] md:block lg:text-[12px]"
+                className="hcx-logo-glow hidden overflow-hidden font-tech text-[10px] leading-[1.1] text-[#00ff8c] md:block lg:text-[12px] [@media(max-height:760px)]:lg:text-[10px]"
               >
                 {ASCII_LOGO}
               </pre>
@@ -219,7 +242,14 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
                 HIMALCYBERX
               </p>
 
-              <div aria-hidden="true" className="mt-4 space-y-0.5 font-tech text-[12px] leading-6 text-[#6fbf97] sm:text-[13px]">
+              {/* The boot log plays in the same space the headline then takes, so the card never changes size. */}
+              <div className="mt-4 grid">
+              <div
+                  aria-hidden="true"
+                  className={`space-y-0.5 self-start font-tech text-[12px] leading-6 text-[#6fbf97] transition-opacity duration-500 [grid-area:1/1] sm:text-[13px] ${
+                    motion === true && !revealed ? "opacity-100" : "pointer-events-none opacity-0"
+                  }`}
+                >
                 {BOOT_LINES.map((line, index) => {
                   const text = typed[index] ?? "";
                   const complete = text.length === line.text.length;
@@ -246,9 +276,14 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
                 </p>
               </div>
 
+                <div
+                  className={`[grid-area:1/1] transition-opacity duration-500 ${
+                    motion === true && !revealed ? "opacity-0" : "opacity-100"
+                  }`}
+                >
               <h1
                 id="hero-heading"
-                className="mt-5 text-[2.2rem] font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.6rem]"
+                className="text-[2rem] font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.4rem] [@media(min-height:900px)]:lg:text-[3.8rem]"
               >
                 <span className="sr-only">{HEADLINE[0]} {HEADLINE[1]}</span>
                 <span aria-hidden="true" className="block">
@@ -261,32 +296,34 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
                   {decrypted[1]}
                 </span>
               </h1>
-              <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[#d6ffe9] sm:text-xl">
+              <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#d6ffe9] sm:text-xl">
                 Learn how attackers think, so the mistake is never yours.
               </p>
-              <p className="mt-2 max-w-2xl font-tech text-[12px] leading-relaxed text-[#6fbf97] sm:text-[13px]">
+              <p className="mt-2 hidden max-w-2xl font-tech text-[12px] leading-relaxed text-[#6fbf97] sm:block sm:text-[13px]">
                 News, exploit breakdowns and hands-on labs, fact-checked against CISA, NVD and vendor advisories.
               </p>
 
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-5 flex gap-3">
                 <a
                   href="#latest-news"
-                  className={`group inline-flex items-center justify-center gap-2 bg-[#00ff8c] px-6 py-3.5 font-tech text-sm font-bold text-[#001a0d] shadow-[0_0_30px_-6px_rgba(0,255,140,0.8)] transition hover:bg-white ${focusRing}`}
+                  className={`group inline-flex flex-1 items-center justify-center gap-2 bg-[#00ff8c] px-4 py-3.5 sm:flex-none sm:px-6 font-tech text-sm font-bold text-[#001a0d] shadow-[0_0_30px_-6px_rgba(0,255,140,0.8)] transition hover:bg-white ${focusRing}`}
                 >
                   &gt; read_briefing
                 </a>
                 <Link
                   href="/cyber-lab"
-                  className={`inline-flex items-center justify-center gap-1 border border-[#00ff8c] px-6 py-3.5 font-tech text-sm text-[#00ff8c] transition hover:bg-[#00ff8c]/10 ${focusRing}`}
+                  className={`inline-flex flex-1 items-center justify-center gap-1 border border-[#00ff8c] px-4 py-3.5 sm:flex-none sm:px-6 font-tech text-sm text-[#00ff8c] transition hover:bg-[#00ff8c]/10 ${focusRing}`}
                 >
                   &gt; enter_lab<span className="hcx-blink" aria-hidden="true">_</span>
                 </Link>
+              </div>
+                </div>
               </div>
             </div>
           </div>
 
           {/* side panel: live feed + meters */}
-          <aside className="flex flex-col gap-4 font-tech text-[11px]" aria-label="Latest from HimalCyberX">
+          <aside className="hidden flex-col gap-4 font-tech text-[11px] lg:flex" aria-label="Latest from HimalCyberX">
             <div className="border border-[#00ff8c]/30 bg-[rgba(0,10,5,0.8)] p-4">
               <p className="tracking-[0.18em] text-[#6fbf97]">LIVE FEED</p>
               <ul className="mt-3 space-y-3">
@@ -302,7 +339,7 @@ export function TerminalHero({ feed }: { feed: TerminalFeedItem[] }) {
                 ))}
               </ul>
             </div>
-            <div aria-hidden="true" className="hidden border border-[#00ff8c]/30 bg-[rgba(0,10,5,0.8)] p-4 lg:block">
+            <div aria-hidden="true" className="hidden border border-[#00ff8c]/30 bg-[rgba(0,10,5,0.8)] p-4 [@media(min-height:700px)]:lg:block">
               <p className="tracking-[0.18em] text-[#6fbf97]">SYS MONITOR</p>
               {["FEED SYNC", "DECRYPT", "SCAN"].map((label, index) => (
                 <div key={label} className="mt-3">
