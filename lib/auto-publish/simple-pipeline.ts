@@ -536,29 +536,45 @@ async function stepResearch(service: ServiceSupabase, job: SimpleJob): Promise<S
     }
   }
 
-  const candidates = search.sources.slice(0, 20);
-  const pages = await fetchAuthoritativeSourcePages(
-    candidates.map((source) => ({ url: source.url })),
-  );
-
   const seen = new Set(sources.map((source) => source.url));
-  for (const candidate of candidates) {
-    if (sources.length >= MAX_SOURCES || seen.has(candidate.url)) continue;
-    // Skip listing pages (tags, categories, authors, search) that aren't a single report.
-    if (/\/(tag|tags|category|categories|author|authors|search|topics?)\/|[?&](tag|s|q)=/i.test(candidate.url) || /^(tag|category|archives?|search results?)\b|\|\s*page \d+/i.test(candidate.title)) continue;
-    const page = pages.get(candidate.url);
-    const text = (page?.status === "ok" && page.text ? page.text : candidate.discoveryContext ?? "")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (text.length < 250) continue;
-    seen.add(candidate.url);
-    sources.push({
-      id: `S${sources.length + 1}`,
-      title: candidate.title,
-      url: candidate.url,
-      publisher: candidate.publisher ?? null,
-      text: text.slice(0, MAX_SOURCE_CHARS),
-    });
+  const perPublisher = new Map<string, number>();
+  const addCandidates = async (list: typeof search.sources) => {
+    const candidates = list.filter((candidate) => !seen.has(candidate.url)).slice(0, 20);
+    const pages = await fetchAuthoritativeSourcePages(candidates.map((source) => ({ url: source.url })));
+    for (const candidate of candidates) {
+      if (sources.length >= MAX_SOURCES || seen.has(candidate.url)) continue;
+      // Skip listing pages (tags, categories, authors, search) that aren't a single report.
+      if (/\/(tag|tags|category|categories|author|authors|search|topics?)\/|[?&](tag|s|q)=/i.test(candidate.url) || /^(tag|category|archives?|search results?)\b|\|\s*page \d+/i.test(candidate.title)) continue;
+      // Variety: at most 3 sources from one publisher.
+      const publisher = (candidate.publisher ?? new URL(candidate.url).hostname).toLowerCase();
+      if ((perPublisher.get(publisher) ?? 0) >= 3) continue;
+      const page = pages.get(candidate.url);
+      const text = (page?.status === "ok" && page.text ? page.text : candidate.discoveryContext ?? "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (text.length < 250) continue;
+      seen.add(candidate.url);
+      perPublisher.set(publisher, (perPublisher.get(publisher) ?? 0) + 1);
+      sources.push({
+        id: `S${sources.length + 1}`,
+        title: candidate.title,
+        url: candidate.url,
+        publisher: candidate.publisher ?? null,
+        text: text.slice(0, MAX_SOURCE_CHARS),
+      });
+    }
+  };
+  await addCandidates(search.sources);
+
+  // Too few sources: a second round of searches with different wording.
+  if (sources.length < 8) {
+    const keyWords = headline.split(/\s+/).slice(0, 6).join(" ");
+    const more =
+      job.content_type === "article"
+        ? [`${keyWords} security news`, `${keyWords} statement disclosure`, `${keyWords} attack impact`]
+        : [`${keyWords} how to`, `${keyWords} examples`, `${keyWords} official documentation`];
+    const extra = await searchAuthoritativeSourcesForQueries(more);
+    if (extra.ok) await addCandidates(extra.sources);
   }
 
   const minimum = job.content_type === "article" ? 3 : 2;
