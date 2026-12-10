@@ -1,4 +1,5 @@
 import "server-only";
+import { revalidatePath } from "next/cache";
 
 import {
   jaccardTokenSimilarity,
@@ -10,7 +11,7 @@ import { runAgentGeneration } from "@/lib/agent/generation/engine";
 import { runAgentFeaturedImageGeneration } from "@/lib/agent/image/engine";
 import { imageProviderName, textProvider } from "@/lib/auto-publish/ai-providers";
 import { encodeNewsTopic } from "@/lib/auto-publish/news-topic";
-import { BREAKING_NEWS_TOPICS } from "@/lib/auto-publish/breaking-news";
+import { BREAKING_NEWS_TOPICS, RETIRED_BREAKING_TOPICS } from "@/lib/auto-publish/breaking-news";
 import { findFreshNewsStories } from "@/lib/agent/research/tavily";
 import { runAgentContentPublication } from "@/lib/agent/publish/engine";
 import { runAgentReadinessEvaluation } from "@/lib/agent/readiness/engine";
@@ -372,11 +373,37 @@ async function autoRetryHeldBackJobs(service: ServiceSupabase, date: string): Pr
 /* Job bookkeeping                                                            */
 /* -------------------------------------------------------------------------- */
 
-/** Queues each breaking-news topic once (as an extra article outside the daily three). */
+/**
+ * Queues each breaking-news topic once (as an extra article outside the daily
+ * three). The "already queued" check reads the jobs in code, not with a JSON
+ * filter, so it can't silently fail and queue the story again.
+ */
 async function queueBreakingNews(service: ServiceSupabase, date: string): Promise<void> {
+  // Cancel stray copies of retired breaking stories and unpublish duplicates.
+  for (const topic of RETIRED_BREAKING_TOPICS) {
+    await service
+      .from(JOBS_TABLE)
+      .update({ status: "failed", step: "done", last_error: "Cancelled: duplicate breaking-news copy.", locked_until: null })
+      .eq("topic", topic)
+      .in("status", ["pending", "running"]);
+  }
+  await unpublishDuplicateArticles(service, "woolworths-shuts-down-online-shopping-second-cyber-attack");
+
+  if (BREAKING_NEWS_TOPICS.length === 0) return;
+  const { data: recent, error } = await service
+    .from(JOBS_TABLE)
+    .select("topic, tried_topics")
+    .eq("dry_run", true)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) return; // never queue when we can't confirm it isn't queued already
+  const seen = new Set<string>();
+  for (const row of recent ?? []) {
+    seen.add(String(row.topic));
+    for (const tried of Array.isArray(row.tried_topics) ? row.tried_topics : []) seen.add(String(tried));
+  }
   for (const topic of BREAKING_NEWS_TOPICS) {
-    const { data } = await service.from(JOBS_TABLE).select("id").contains("tried_topics", [topic]).limit(1);
-    if (data && data.length > 0) continue;
+    if (seen.has(topic)) continue;
     await service.from(JOBS_TABLE).insert({
       run_date: date,
       content_type: "article",
@@ -384,13 +411,29 @@ async function queueBreakingNews(service: ServiceSupabase, date: string): Promis
       tried_topics: [topic],
       step: "research",
       status: "pending",
-      // Stored as an extra (dry-run) job so it doesn't clash with the daily
-      // article; the publish step recognises breaking news and publishes it.
       dry_run: true,
       last_error: "Breaking news queued.",
       log: [],
     });
   }
+}
+
+/** Keeps the first published copy of a slug and moves "-2", "-3"… copies back to draft. */
+async function unpublishDuplicateArticles(service: ServiceSupabase, baseSlug: string): Promise<void> {
+  const { data } = await service
+    .from("articles")
+    .select("id, slug, status")
+    .like("slug", `${baseSlug}-%`)
+    .eq("status", "published");
+  const copies = (data ?? []).filter((row) => new RegExp(`^${baseSlug}-\\d+$`).test(String(row.slug)));
+  if (copies.length === 0) return;
+  await service
+    .from("articles")
+    .update({ status: "draft" })
+    .in("id", copies.map((row) => row.id));
+  revalidatePath("/");
+  revalidatePath("/news");
+  for (const row of copies) revalidatePath(`/articles/${row.slug}`);
 }
 
 async function ensureJobsForDate(
