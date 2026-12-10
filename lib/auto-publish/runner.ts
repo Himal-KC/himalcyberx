@@ -10,6 +10,7 @@ import { runAgentGeneration } from "@/lib/agent/generation/engine";
 import { runAgentFeaturedImageGeneration } from "@/lib/agent/image/engine";
 import { imageProviderName, textProvider } from "@/lib/auto-publish/ai-providers";
 import { encodeNewsTopic } from "@/lib/auto-publish/news-topic";
+import { BREAKING_NEWS_TOPICS } from "@/lib/auto-publish/breaking-news";
 import { findFreshNewsStories } from "@/lib/agent/research/tavily";
 import { runAgentContentPublication } from "@/lib/agent/publish/engine";
 import { runAgentReadinessEvaluation } from "@/lib/agent/readiness/engine";
@@ -370,6 +371,27 @@ async function autoRetryHeldBackJobs(service: ServiceSupabase, date: string): Pr
 /* -------------------------------------------------------------------------- */
 /* Job bookkeeping                                                            */
 /* -------------------------------------------------------------------------- */
+
+/** Queues each breaking-news topic once (as an extra article outside the daily three). */
+async function queueBreakingNews(service: ServiceSupabase, date: string): Promise<void> {
+  for (const topic of BREAKING_NEWS_TOPICS) {
+    const { data } = await service.from(JOBS_TABLE).select("id").eq("topic", topic).limit(1);
+    if (data && data.length > 0) continue;
+    await service.from(JOBS_TABLE).insert({
+      run_date: date,
+      content_type: "article",
+      topic,
+      tried_topics: [topic],
+      step: "research",
+      status: "pending",
+      // Stored as an extra (dry-run) job so it doesn't clash with the daily
+      // article; the publish step recognises breaking news and publishes it.
+      dry_run: true,
+      last_error: "Breaking news queued.",
+      log: [],
+    });
+  }
+}
 
 async function ensureJobsForDate(
   service: ServiceSupabase,
@@ -907,6 +929,7 @@ export async function runAutoPublishTick(): Promise<AutoPublishTickSummary> {
 
   try {
     summary.createdJobs = await ensureJobsForDate(service, date);
+    await queueBreakingNews(service, date);
     await autoRetryHeldBackJobs(service, date);
   } catch (error) {
     return { ...summary, ok: false, error: error instanceof Error ? error.message : String(error) };

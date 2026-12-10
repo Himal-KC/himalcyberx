@@ -1,5 +1,6 @@
 import "server-only";
 import { splitNewsTopic } from "@/lib/auto-publish/news-topic";
+import { isBreakingNewsTopic } from "@/lib/auto-publish/breaking-news";
 
 import { z } from "zod";
 
@@ -1220,7 +1221,7 @@ async function stepPublish(service: ServiceSupabase, job: SimpleJob, state: Simp
   const linkColumn = job.content_type === "article" ? "article_id" : job.content_type === "tutorial" ? "tutorial_id" : "lab_id";
   const publicPath = buildAgentContentPublicUrl(job.content_type, finalSlug);
 
-  if (job.dry_run) {
+  if (job.dry_run && !isBreakingNewsTopic(job.topic)) {
     await service
       .from("agent_runs")
       .update({ [linkColumn]: contentId, status: "ready", stage: "ready", quality_score: state.qualityScore ?? null })
