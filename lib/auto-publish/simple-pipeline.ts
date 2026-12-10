@@ -1103,10 +1103,24 @@ function cleanHtml(html: string, allowedUrls: string[]): string {
 function buildSourcesSection(state: SimpleState, draft: SimpleDraft): string {
   // Every source the piece was researched from: the ones it cites first.
   const cited = new Set(draft.citedSourceIds);
+  // Uncited sources are listed only if they are clearly about the same story
+  // (share a key word with the headline), never stock pages or site indexes.
+  const STOP = new Set(["the", "and", "for", "with", "after", "from", "into", "over", "how", "what", "why", "new", "says", "said", "your", "this", "that", "are", "has", "have", "its", "was", "were", "will", "attack", "cyber", "security", "data", "breach", "online"]);
+  const keyWords = draft.title
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length > 3 && !STOP.has(word));
+  const relevant = (source: SourceDoc) => {
+    if (/google\.com\/finance|\/(tag|category|topics?)\/|\/$/.test(source.url) && !cited.has(source.id)) return false;
+    const title = source.title.toLowerCase();
+    return keyWords.some((word) => title.includes(word));
+  };
   const list = [
     ...state.sources.filter((source) => cited.has(source.id)),
-    ...state.sources.filter((source) => !cited.has(source.id)),
-  ].slice(0, MAX_SOURCES);
+    ...state.sources.filter((source) => !cited.has(source.id) && relevant(source)),
+  ]
+    .filter((source, index, all) => all.findIndex((other) => other.url === source.url) === index)
+    .slice(0, MAX_SOURCES);
   const items = list
     .map((source) => {
       const title = source.title.replace(/[<>&"]/g, " ").trim();
