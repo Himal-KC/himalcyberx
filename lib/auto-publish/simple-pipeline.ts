@@ -464,10 +464,10 @@ async function stepResearch(service: ServiceSupabase, job: SimpleJob): Promise<S
     const pages = await fetchAuthoritativeSourcePages([{ url: storyUrl }]);
     const page = pages.get(storyUrl);
     const text = page?.status === "ok" && page.text ? page.text.replace(/\s+/g, " ").trim() : "";
-    if (text.length < 400) {
+    if (text.length < 400 && !isBreakingNewsTopic(job.topic)) {
       return { next: "research", swapTopic: true, message: "The news story could not be read; picking another story." };
     }
-    sources.push({
+    if (text.length >= 400) sources.push({
       id: "S1",
       title: headline,
       url: storyUrl,
@@ -579,6 +579,9 @@ async function stepResearch(service: ServiceSupabase, job: SimpleJob): Promise<S
   }
 
   const minimum = job.content_type === "article" ? 3 : 2;
+  if (sources.length < minimum && isBreakingNewsTopic(job.topic)) {
+    return { next: "research", retry: true, message: `Only ${sources.length} usable sources found yet; searching again.` };
+  }
   if (sources.length < minimum) {
     return {
       next: "research",
