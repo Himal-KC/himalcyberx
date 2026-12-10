@@ -375,7 +375,7 @@ async function autoRetryHeldBackJobs(service: ServiceSupabase, date: string): Pr
 /** Queues each breaking-news topic once (as an extra article outside the daily three). */
 async function queueBreakingNews(service: ServiceSupabase, date: string): Promise<void> {
   for (const topic of BREAKING_NEWS_TOPICS) {
-    const { data } = await service.from(JOBS_TABLE).select("id").eq("topic", topic).limit(1);
+    const { data } = await service.from(JOBS_TABLE).select("id").contains("tried_topics", [topic]).limit(1);
     if (data && data.length > 0) continue;
     await service.from(JOBS_TABLE).insert({
       run_date: date,
