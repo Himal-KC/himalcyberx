@@ -1,4 +1,5 @@
 import "server-only";
+import { createServiceServerClient, hasServiceRoleEnv } from "@/lib/supabase/service-server";
 
 import { resolveContentNotificationOutcome } from "@/lib/notifications/broadcast-outcome";
 import type { ContentNotificationStatus } from "@/lib/notifications/constants";
@@ -82,6 +83,38 @@ function shouldNotifyForContentType(
  * Claims and delivers a one-time notification for publicly available content.
  * Reused by admin publish actions and the scheduled-content cron.
  */
+const NOTIFY_TABLES = { article: "articles", tutorial: "tutorials", lab: "labs" } as const;
+
+async function sameHeadlineAlreadyEmailed(
+  contentType: ContentNotificationContentType,
+  content: PublishNotificationContent,
+): Promise<boolean> {
+  if (!hasServiceRoleEnv()) return false;
+  try {
+    const service = createServiceServerClient();
+    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: twins } = await service
+      .from(NOTIFY_TABLES[contentType])
+      .select("id")
+      .ilike("title", content.title.replace(/[%_\\]/g, "\\$&"))
+      .neq("id", content.id)
+      .gte("created_at", since)
+      .limit(20);
+    const ids = (twins ?? []).map((row: { id: string }) => row.id);
+    if (ids.length === 0) return false;
+    const { data: sent } = await service
+      .from("content_notifications")
+      .select("id")
+      .eq("content_type", contentType)
+      .in("content_id", ids)
+      .in("status", ["sent", "partial", "sending"])
+      .limit(1);
+    return (sent ?? []).length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function deliverPublicContentNotification({
   contentType,
   content,
@@ -89,6 +122,12 @@ export async function deliverPublicContentNotification({
   contentType: ContentNotificationContentType;
   content: PublishNotificationContent;
 }): Promise<PublicContentNotificationResult> {
+  // Safety net: never email subscribers twice about the same headline in a week,
+  // even if the same story ends up published twice.
+  if (await sameHeadlineAlreadyEmailed(contentType, content)) {
+    return { outcome: "skipped" };
+  }
+
   const recordId = await claimContentNotificationRecord({
     contentType,
     contentId: content.id,

@@ -55,6 +55,7 @@ export function formatScheduledPublishLabel(
   }
 
   return date.toLocaleString("en-US", {
+    timeZone: "Australia/Sydney",
     month: "short",
     day: "numeric",
     year: "numeric",

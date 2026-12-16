@@ -60,6 +60,7 @@ function formatPublicationDate(publishedAt: string | null): string | null {
   }
 
   return date.toLocaleDateString("en-US", {
+    timeZone: "Australia/Sydney",
     month: "long",
     day: "numeric",
     year: "numeric",

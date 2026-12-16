@@ -161,6 +161,7 @@ function formatDashboardDate(value: string | null): string {
   if (!value) return "—";
 
   return new Date(value).toLocaleDateString("en-US", {
+    timeZone: "Australia/Sydney",
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -169,6 +170,7 @@ function formatDashboardDate(value: string | null): string {
 
 function formatScheduledDateTime(value: string): string {
   return new Date(value).toLocaleString("en-US", {
+    timeZone: "Australia/Sydney",
     month: "short",
     day: "numeric",
     year: "numeric",

@@ -46,7 +46,9 @@ export function getSearchTerms(query: string): string[] {
 }
 
 function buildIlikePattern(query: string): string {
-  return `%${escapeIlikePattern(normalizeSearchQuery(query))}%`;
+  // Quoted so characters like ( ) . : in a search can't break the or() filter.
+  const value = `%${escapeIlikePattern(normalizeSearchQuery(query))}%`.replace(/"/g, "");
+  return `"${value}"`;
 }
 
 function matchesAllTerms(parts: string[], terms: string[]): boolean {
@@ -160,7 +162,7 @@ async function searchArticles(
         .select("id, slug, title, excerpt, published_at, status, categories(name)")
         .eq("status", PUBLISHED)
         .or(orFilter),
-      supabase.from("categories").select("id, name").ilike("name", pattern),
+      supabase.from("categories").select("id, name").ilike("name", pattern.slice(1, -1)),
     ]);
 
   if (textError) {

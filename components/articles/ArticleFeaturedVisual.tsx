@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { cleanImageAlt } from "@/lib/content/image-alt";
 import { useState } from "react";
 import type { ArticlePattern } from "@/lib/articles";
 import { ArticlePlaceholder } from "@/components/ArticlePlaceholder";
@@ -49,7 +50,7 @@ export function ArticleFeaturedVisual({
   sizes = "(min-width: 1280px) 40vw, (min-width: 768px) 50vw, 100vw",
 }: ArticleFeaturedVisualProps) {
   const [imageError, setImageError] = useState(false);
-  const resolvedAlt = imageAlt?.trim() || title;
+  const resolvedAlt = cleanImageAlt(imageAlt, title);
 
   if (featured_image && !imageError) {
     if (isOptimizableImage(featured_image)) {
