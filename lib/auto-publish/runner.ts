@@ -216,6 +216,56 @@ async function loadExistingCoverage(
   };
 }
 
+const SUBJECT_STOP = new Set([
+  "the", "and", "for", "are", "its", "has", "how", "why", "who", "new", "now", "out", "off", "via",
+  "after", "with", "from", "into", "over", "under", "about", "their", "your", "this", "that", "what", "when",
+  "warns", "says", "said", "confirms", "reveals", "discloses", "investigating", "claims", "shuts", "down",
+  "second", "first", "third", "critical", "actively", "active", "exploited", "exploitation", "exploit",
+  "attack", "attacks", "attackers", "cyber", "cyberattack", "security", "flaw", "flaws", "bug", "bugs",
+  "vulnerability", "vulnerabilities", "zero-day", "patch", "patches", "patched", "fix", "fixes", "update",
+  "data", "breach", "leak", "hackers", "hacker", "hacked", "ransomware", "malware", "online", "customer",
+  "customers", "users", "company", "million", "billion", "report", "battles", "targets", "targeted",
+]);
+
+/** Distinctive words of a headline (names, products, places), minus news filler. */
+function subjectWords(text: string): Set<string> {
+  const words = new Set<string>();
+  for (const raw of text.split(/[^A-Za-z0-9-]+/)) {
+    const lower = raw.toLowerCase();
+    if (lower.length >= 3 && !SUBJECT_STOP.has(lower) && !/^\d+$/.test(lower)) words.add(lower);
+  }
+  return words;
+}
+
+/**
+ * Recent articles (last 7 days): their headlines and every CVE id in them,
+ * so the same story from another outlet isn't covered twice.
+ */
+async function loadRecentArticleSubjects(service: ServiceSupabase): Promise<{ titles: string[]; cves: Set<string> }> {
+  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const { data } = await service
+    .from("articles")
+    .select("title, excerpt, content")
+    .gte("created_at", since)
+    .limit(200);
+  const titles: string[] = [];
+  const cves = new Set<string>();
+  for (const row of data ?? []) {
+    titles.push(String(row.title ?? ""));
+    const text = `${row.title ?? ""} ${row.excerpt ?? ""} ${String(row.content ?? "").slice(0, 6000)}`;
+    for (const cve of text.match(/CVE-\d{4}-\d{4,7}/gi) ?? []) cves.add(cve.toUpperCase());
+  }
+  return { titles, cves };
+}
+
+function isSameStory(candidate: string, recentTitles: string[]): boolean {
+  const a = subjectWords(candidate);
+  return recentTitles.some((title) => {
+    const b = subjectWords(title);
+    return [...a].filter((word) => b.has(word)).length >= 2;
+  });
+}
+
 function isCovered(topic: string, coverage: ExistingCoverage): boolean {
   const tokens = new Set(tokenizeAwarenessText(topic));
   return coverage.titles.some(
@@ -237,10 +287,13 @@ async function pickTopic(
   if (contentType === "article") {
     // 1. Fresh news: a story published in the last 48 hours that we haven't covered.
     const stories = await findFreshNewsStories(2).catch(() => []);
+    const recent = await loadRecentArticleSubjects(service);
     for (const story of stories) {
       if (!usable(story.title) || excluded.has(encodeNewsTopic(story.title, story.url).toLowerCase())) continue;
-      const cves = story.title.match(/CVE-\d{4}-\d{4,7}/gi) ?? [];
-      if (cves.some((cve) => coverage.text.includes(cve.toUpperCase()))) continue;
+      const cves = `${story.title} ${story.snippet}`.match(/CVE-\d{4}-\d{4,7}/gi) ?? [];
+      if (cves.some((cve) => coverage.text.includes(cve.toUpperCase()) || recent.cves.has(cve.toUpperCase()))) continue;
+      // The same story reported by a different outlet (e.g. two IIS zero-day headlines).
+      if (isSameStory(story.title, recent.titles)) continue;
       return encodeNewsTopic(story.title, story.url);
     }
 
@@ -337,7 +390,8 @@ async function autoRetryHeldBackJobs(service: ServiceSupabase, date: string): Pr
         hasDraft
           ? {
               status: "pending",
-              step: "cleanup",
+              // The auto-publisher resumes a written draft at the fact-check.
+              step: "review",
               attempts: 0,
               revision_attempts: 0,
               locked_until: null,
@@ -483,6 +537,12 @@ async function ensureJobsForDate(
   return created;
 }
 
+function previousSydneyDate(date: string): string {
+  const day = new Date(`${date}T12:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
+}
+
 async function claimNextJob(
   service: ServiceSupabase,
   date: string,
@@ -491,7 +551,8 @@ async function claimNextJob(
   const { data: candidates } = await service
     .from(JOBS_TABLE)
     .select("id, attempts, step")
-    .eq("run_date", date)
+    // Today's jobs, plus any from yesterday that were still unfinished at midnight.
+    .in("run_date", [date, previousSydneyDate(date)])
     .in("status", ["pending", "running"])
     .or(`locked_until.is.null,locked_until.lt."${nowIso}"`)
     .order("updated_at", { ascending: true })

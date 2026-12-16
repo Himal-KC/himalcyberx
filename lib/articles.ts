@@ -65,6 +65,7 @@ export function articlePath(slug: string): string {
 
 export function formatArticleDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", {
+    timeZone: "Australia/Sydney",
     month: "short",
     day: "numeric",
     year: "numeric",
