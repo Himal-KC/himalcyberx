@@ -1,7 +1,8 @@
 import { createResendClient, logEmailFailure } from "@/lib/email/client";
 import { NEWSLETTER_FROM_EMAIL } from "@/lib/email/constants";
 import { buildWelcomeEmail } from "@/lib/email/templates/welcome";
-import { buildUnsubscribeUrl } from "@/lib/email/unsubscribe-token";
+import { buildConfirmSubscriptionEmail } from "@/lib/email/templates/confirm-subscription";
+import { buildSubscribeConfirmUrl, buildUnsubscribeUrl } from "@/lib/email/unsubscribe-token";
 
 export async function sendWelcomeEmail(toEmail: string): Promise<void> {
   const resend = createResendClient();
@@ -42,5 +43,27 @@ export async function sendWelcomeEmail(toEmail: string): Promise<void> {
     }
   } catch (error) {
     logEmailFailure("sendWelcomeEmail", error);
+  }
+}
+
+/** Double opt-in: sends the "confirm your subscription" email. Returns false if it couldn't be sent. */
+export async function sendSubscribeConfirmationEmail(toEmail: string, source: string): Promise<boolean> {
+  const resend = createResendClient();
+  const confirmUrl = buildSubscribeConfirmUrl(toEmail, source);
+  if (!resend || !confirmUrl) {
+    logEmailFailure("sendSubscribeConfirmationEmail", "Resend or NEWSLETTER_UNSUBSCRIBE_SECRET is not configured");
+    return false;
+  }
+  const { subject, html, text } = buildConfirmSubscriptionEmail(confirmUrl);
+  try {
+    const { error } = await resend.emails.send({ from: NEWSLETTER_FROM_EMAIL, to: toEmail, subject, html, text });
+    if (error) {
+      logEmailFailure("sendSubscribeConfirmationEmail", error);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    logEmailFailure("sendSubscribeConfirmationEmail", error);
+    return false;
   }
 }
