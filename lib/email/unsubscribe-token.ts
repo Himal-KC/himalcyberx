@@ -147,3 +147,45 @@ export function buildUnsubscribeUrl(email: string): string | null {
   url.searchParams.set("token", token);
   return url.toString();
 }
+
+
+/* ------------------------------------------------------------------------ */
+/* Subscription confirmation (double opt-in)                                 */
+/* ------------------------------------------------------------------------ */
+
+const CONFIRM_VERSION = "c1";
+/** Confirmation links work for 3 days. */
+export const CONFIRM_TOKEN_EXPIRY_MS = 3 * 24 * 60 * 60 * 1000;
+
+interface ConfirmTokenPayload {
+  v: typeof CONFIRM_VERSION;
+  email: string;
+  source: string;
+  exp: number;
+}
+
+export function createSubscribeConfirmToken(email: string, source: string, now = Date.now()): string | null {
+  const secret = getUnsubscribeSecret();
+  if (!secret) return null;
+  const payload: ConfirmTokenPayload = { v: CONFIRM_VERSION, email: normalizeEmail(email), source, exp: now + CONFIRM_TOKEN_EXPIRY_MS };
+  return encryptPayload(payload as unknown as UnsubscribeTokenPayload, secret);
+}
+
+export function verifySubscribeConfirmToken(token: string, now = Date.now()): { email: string; source: string } | null {
+  const secret = getUnsubscribeSecret();
+  if (!secret || !token.trim()) return null;
+  const payload = decryptPayload(token.trim(), secret) as unknown as ConfirmTokenPayload | null;
+  if (!payload || payload.v !== CONFIRM_VERSION) return null;
+  if (typeof payload.email !== "string" || !payload.email.trim()) return null;
+  if (typeof payload.exp !== "number" || payload.exp < now) return null;
+  const source = payload.source === "newsletter" || payload.source === "modal" ? payload.source : "website";
+  return { email: normalizeEmail(payload.email), source };
+}
+
+export function buildSubscribeConfirmUrl(email: string, source: string): string | null {
+  const token = createSubscribeConfirmToken(email, source);
+  if (!token) return null;
+  const url = new URL("/subscribe/confirm", HIMALCYBERX_SITE_URL);
+  url.searchParams.set("token", token);
+  return url.toString();
+}

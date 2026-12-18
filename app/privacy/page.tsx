@@ -63,6 +63,7 @@ function buildPrivacySections(siteName: string): LegalSection[] {
         "Resend — delivery of transactional emails such as newsletter welcome messages and content update notifications to subscribers.",
         "Upstash — rate limiting for public forms, which may process IP addresses to help prevent abuse when that protection is enabled.",
         "Google Analytics — website usage measurement when analytics is enabled through site configuration.",
+        "Vercel Web Analytics — cookieless page-view counts (no cookies, no cross-site tracking, no personal profiles).",
       ],
       closingParagraphs: [
         "These providers process information only as needed to provide their services to the website. Their own privacy practices may also apply.",
@@ -79,7 +80,7 @@ function buildPrivacySections(siteName: string): LegalSection[] {
       title: "Cookies and Analytics",
       paragraphs: [
         `${siteName} may use cookies or similar technologies needed for essential site operation, including administrative authentication mechanisms that apply only to site administrators.`,
-        "When configured, the site may use Google Analytics (GA4) to understand how visitors use public pages and to improve content. Analytics is optional, is not loaded on admin pages, and is disabled by default until you choose to accept analytics cookies.",
+        "When configured, the site may use Google Analytics (GA4) to understand how visitors use public pages and to improve content. Analytics is optional, is not loaded on admin pages, and is disabled by default until you choose to accept analytics cookies. Separately, we count page views with Vercel Web Analytics, which uses no cookies and does not identify you.",
         "You can accept analytics, reject non-essential cookies, or change your choice at any time using the Cookie Preferences control in the site footer. Your choice is stored locally in your browser using a first-party preference record.",
         "If third-party advertising is introduced in the future, separate advertising consent will be handled through an appropriate mechanism and this Privacy Policy will be updated accordingly.",
       ],

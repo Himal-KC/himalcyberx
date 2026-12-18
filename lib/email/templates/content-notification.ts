@@ -93,7 +93,7 @@ export function buildContentNotificationEmail(
       }
       ${buildEmailParagraph(input.description, { muted: true })}
       <div style="margin-top:28px;">
-        ${buildEmailCtaButton({ label: ctaLabel, href: input.url })}
+        ${buildEmailCtaButton({ label: ctaLabel, href: withNewsletterUtm(input.url) })}
       </div>
     `),
     buildEmailSignatureBanner(),
@@ -119,7 +119,7 @@ ${publishedLabel ? `Published ${publishedLabel}` : ""}
 
 ${input.description}
 
-${ctaLabel.replace(" →", "")}: ${input.url}${unsubscribeText}
+${ctaLabel.replace(" →", "")}: ${withNewsletterUtm(input.url)}${unsubscribeText}
 
 © ${new Date().getFullYear()} HimalCyberX`;
 
@@ -139,5 +139,19 @@ export function buildContentNotificationUrl(
       return `${base}/cyber-lab/${slug}`;
     case "tutorial":
       return `${base}/tutorials/${slug}`;
+  }
+}
+
+
+/** Tags email links so visits from the newsletter show up as "newsletter" in analytics. */
+export function withNewsletterUtm(url: string): string {
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.set("utm_source", "newsletter");
+    parsed.searchParams.set("utm_medium", "email");
+    parsed.searchParams.set("utm_campaign", "new-content");
+    return parsed.toString();
+  } catch {
+    return url;
   }
 }

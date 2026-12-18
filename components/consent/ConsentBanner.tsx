@@ -34,8 +34,8 @@ export function ConsentBanner() {
         <div className="flex-1">
           <p className="font-tech text-[13px] text-hcx-cyan">&gt; cookie_check --analytics</p>
           <p className="mt-1.5 text-[13px] leading-relaxed text-hcx-text-secondary">
-            We only use optional Google Analytics to see which pages help readers. Nothing loads until you
-            allow it.{" "}
+            Optional Google Analytics cookies help us see which pages help readers, and only load if you
+            allow them. Basic visit counts use no cookies.{" "}
             <Link href="/privacy" className={`text-hcx-cyan hover:underline ${focusRing}`}>
               Privacy Policy
             </Link>{" "}

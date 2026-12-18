@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono, Instrument_Serif, JetBrains_Mono, Source_Serif_4 } from "next/font/google";
 import { ConsentRoot } from "@/components/consent/ConsentRoot";
+import { VercelWebAnalytics } from "@/components/analytics/VercelWebAnalytics";
 import { buildRootMetadata } from "@/lib/seo/metadata";
 import { getGaMeasurementId } from "@/lib/analytics/ga";
 import { GOOGLE_CONSENT_DEFAULTS_SCRIPT } from "@/lib/consent/google-consent";
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-full flex flex-col bg-hcx-bg text-hcx-text">
         <ConsentRoot>{children}</ConsentRoot>
+        <VercelWebAnalytics />
       </body>
     </html>
   );
